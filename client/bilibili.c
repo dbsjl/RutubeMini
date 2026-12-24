@@ -946,9 +946,11 @@ static int range_progress(void *opaque, curl_off_t total, curl_off_t now, curl_o
     return (network_interrupted(stream->power_generation) || transfer_cancel || stream->cancelled || stream->failed || stream->restart) ? 1 : 0;
 }
 
-static struct curl_slist *range_headers(void) {
+static struct curl_slist *range_headers(const char *referer) {
     struct curl_slist *headers = NULL;
-    headers = curl_slist_append(headers, "Origin: https://www.bilibili.com");
+    const char *origin = (referer && !strncmp(referer, "https://rutube.ru/", 18))
+        ? "Origin: https://rutube.ru" : "Origin: https://www.bilibili.com";
+    headers = curl_slist_append(headers, origin);
     headers = curl_slist_append(headers, "Accept-Encoding: identity");
     return headers;
 }
@@ -981,7 +983,7 @@ static void range_configure(CURL *curl, const char *url, const char *range, cons
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, write_data);
     curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, header_cb);
     curl_easy_setopt(curl, CURLOPT_HEADERDATA, header_data);
-    *headers = range_headers();
+    *headers = range_headers(referer);
     if (*headers) curl_easy_setopt(curl, CURLOPT_HTTPHEADER, *headers);
 }
 
