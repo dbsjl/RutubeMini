@@ -21,6 +21,10 @@ ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann \
     tests/subtitles_test.cpp client/services/subtitles.cpp -o "$out/subtitles-test"
 ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann -Iclient \
     tests/rutube_search_test.cpp client/services/rutube_search_service.cpp -o "$out/rutube-search-test"
+${CXX:-c++} -std=c++17 -Wall -Wextra -Werror \\
+    -Ithird_party/nlohmann -Iclient tests/rutube_playback_test.cpp \\
+    client/services/rutube_playback_service.cpp -o "$out/rutube-playback-test"
+"$out/rutube-playback-test"
 "$out/rutube-search-test"
 "$out/subtitles-test"
 ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -fsanitize=address,undefined \
