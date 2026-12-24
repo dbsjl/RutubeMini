@@ -20,10 +20,10 @@ int main(void) {
 
     /* 1. Standard and Game Categories / renamed folders via argv[0]. */
     memset(active_roots, 0, sizeof(active_roots));
-    active_roots[0] = "ms0:/PSP/GAME/CAT_Network/WiliMini";
-    char *cat_argv[] = {"ms0:/PSP/GAME/CAT_Network/WiliMini/EBOOT.PBP"};
+    active_roots[0] = "ms0:/PSP/GAME/CAT_Network/RutubeMini";
+    char *cat_argv[] = {"ms0:/PSP/GAME/CAT_Network/RutubeMini/EBOOT.PBP"};
     assert(wili_resolve_package_root(1, cat_argv, fake_exists, 1, root, sizeof(root)) == root);
-    assert(strcmp(root, "ms0:/PSP/GAME/CAT_Network/WiliMini") == 0);
+    assert(strcmp(root, "ms0:/PSP/GAME/CAT_Network/RutubeMini") == 0);
 
     memset(active_roots, 0, sizeof(active_roots));
     active_roots[0] = "ef0:/PSP/GAME/CAT_Apps/MyBili";
@@ -33,28 +33,28 @@ int main(void) {
 
     /* 2. PSPLink explicit argv[1] overrides argv[0] and strips trailing slash. */
     memset(active_roots, 0, sizeof(active_roots));
-    active_roots[0] = "ms0:/PSP/GAME/WiliMini";
-    active_roots[1] = "ms0:/PSP/GAME/CAT_Test/WiliMini";
+    active_roots[0] = "ms0:/PSP/GAME/RutubeMini";
+    active_roots[1] = "ms0:/PSP/GAME/CAT_Test/RutubeMini";
     char *override_argv[] = {
         "host0:/build/client/loader/bootstrap.prx",
-        "ms0:/PSP/GAME/CAT_Test/WiliMini/"
+        "ms0:/PSP/GAME/CAT_Test/RutubeMini/"
     };
     assert(wili_resolve_package_root(2, override_argv, fake_exists, 1, root, sizeof(root)) == root);
-    assert(strcmp(root, "ms0:/PSP/GAME/CAT_Test/WiliMini") == 0);
+    assert(strcmp(root, "ms0:/PSP/GAME/CAT_Test/RutubeMini") == 0);
 
     /* 3. PSPLink bootstrap.prx with no args falls back to standard roots when build/loader is incomplete. */
     char *psplink_argv[] = {"host0:/build/client/loader/bootstrap.prx"};
     assert(wili_resolve_package_root(1, psplink_argv, fake_exists, 1, root, sizeof(root)) == root);
-    assert(strcmp(root, "ms0:/PSP/GAME/WiliMini") == 0);
+    assert(strcmp(root, "ms0:/PSP/GAME/RutubeMini") == 0);
 
     /* 4. Incomplete package returns NULL. */
     memset(active_roots, 0, sizeof(active_roots));
     assert(wili_resolve_package_root(1, cat_argv, fake_exists, 1, root, sizeof(root)) == NULL);
 
     /* 5. Client root + device extraction and validation. */
-    assert(wili_client_root("ms0:/PSP/GAME/CAT_Network/WiliMini/wili_mini.prx",
+    assert(wili_client_root("ms0:/PSP/GAME/CAT_Network/RutubeMini/wili_mini.prx",
                             root, sizeof(root), dev, sizeof(dev)) == 1);
-    assert(strcmp(root, "ms0:/PSP/GAME/CAT_Network/WiliMini") == 0);
+    assert(strcmp(root, "ms0:/PSP/GAME/CAT_Network/RutubeMini") == 0);
     assert(strcmp(dev, "ms0:") == 0);
 
     assert(wili_client_root("ef0:/PSP/GAME/CAT_Apps/MyBili/wili_mini_1000.prx",
@@ -62,15 +62,15 @@ int main(void) {
     assert(strcmp(root, "ef0:/PSP/GAME/CAT_Apps/MyBili") == 0);
     assert(strcmp(dev, "ef0:") == 0);
 
-    assert(wili_client_root("host0:/dist/PSP/GAME/WiliMini/wili_mini.prx",
+    assert(wili_client_root("host0:/dist/PSP/GAME/RutubeMini/wili_mini.prx",
                             root, sizeof(root), dev, sizeof(dev)) == 1);
-    assert(strcmp(root, "host0:/dist/PSP/GAME/WiliMini") == 0);
+    assert(strcmp(root, "host0:/dist/PSP/GAME/RutubeMini") == 0);
     assert(strcmp(dev, "host0:") == 0);
 
     assert(wili_client_root(NULL, root, sizeof(root), dev, sizeof(dev)) == 0);
-    assert(wili_client_root("PSP/GAME/WiliMini/wili_mini.prx", root, sizeof(root), dev, sizeof(dev)) == 0);
+    assert(wili_client_root("PSP/GAME/RutubeMini/wili_mini.prx", root, sizeof(root), dev, sizeof(dev)) == 0);
     assert(wili_client_root("ms0:/wili_mini.prx", root, sizeof(root), dev, sizeof(dev)) == 0);
-    assert(wili_client_root("ms0:/PSP/GAME/WiliMini/other.prx", root, sizeof(root), dev, sizeof(dev)) == 0);
+    assert(wili_client_root("ms0:/PSP/GAME/RutubeMini/other.prx", root, sizeof(root), dev, sizeof(dev)) == 0);
 
     puts("storage_paths: PASS");
     return 0;
