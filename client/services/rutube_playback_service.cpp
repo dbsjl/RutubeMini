@@ -64,7 +64,7 @@ Result<RutubePlaybackOptions> RutubePlaybackService::resolve(const std::string &
         if (detail != root.end() && detail->is_object() &&
             detail->value("type", std::string()) == "blocking_rule") {
             return Result<RutubePlaybackOptions>::failure(
-                {ErrorDomain::Playback, ErrorKind::Unsupported, ErrorOperation::PreparePlayback});
+                {ErrorDomain::Playback, ErrorKind::ApiRejected, ErrorOperation::PreparePlayback});
         }
 
         auto balancer = root.find("video_balancer");
