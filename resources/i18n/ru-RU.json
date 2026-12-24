@@ -72,7 +72,7 @@
   "help_mine": "{confirm} Открыть аккаунт или локальную историю",
   "help_detail": "{icon_up_down} выбрать часть · {icon_square} позже · {icon_r} комментарии",
   "help_comments": "{icon_up_down} выбрать · {icon_cross} развернуть · {icon_left} лайк · {icon_right} ответы · {icon_triangle} меню · {icon_square} комментарий",
-  "about_design": "Неофициальный клиент RuTube для PSP",
+  "about_design": "Поиск RuTube на PSP · воспроизведение видео пока не поддерживается",
   "about_reference": "Создан на основе Wiliwili · интерфейс и материалы вдохновлены Wiliwili",
   "about_font": "github.com/dbsjl/RutubeMini",
   "about_license": "Лицензии открытого ПО",
