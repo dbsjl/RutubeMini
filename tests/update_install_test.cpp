@@ -36,7 +36,7 @@ int main(int argc, char** argv) {
     std::string dir = dirT, part = dir + "/u.part", zip = dir + "/u.zip";
     Fake f; f.zip = slurp(argv[1]);
     Sha256 h; h.update(f.zip.data(), f.zip.size()); std::string sha = h.finishHex();
-    f.json = R"({"tag_name":"v2.0.0","body":"n","assets":[{"name":"WiliMini-v2.0.0.zip","size":)" + std::to_string(f.zip.size()) +
+    f.json = R"({"tag_name":"v2.0.0","body":"n","assets":[{"name":"RutubeMini-v2.0.0.zip","size":)" + std::to_string(f.zip.size()) +
              R"(,"browser_download_url":"https://h/z","digest":"sha256:)" + sha + R"("}]})";
     ReleaseInfo info;
     assert(checkForUpdate(f, "api", "v1.0.0", info) == UpdateResult::Ok && info.sha256 == sha);
@@ -44,7 +44,7 @@ int main(int argc, char** argv) {
     assert(checkForUpdate(f, "api", "v3.0.0", info) == UpdateResult::NoUpdate); // no downgrade
     f.json = "{nope"; assert(checkForUpdate(f, "api", "v1.0.0", info) == UpdateResult::BadRelease);
     f.json = std::string(kMaxReleaseJson + 10, 'x'); assert(checkForUpdate(f, "api", "v1.0.0", info) == UpdateResult::BadRelease);
-    f.json = R"({"tag_name":"v2.0.0","assets":[{"name":"WiliMini-v2.0.0.zip","size":)" + std::to_string(f.zip.size()) +
+    f.json = R"({"tag_name":"v2.0.0","assets":[{"name":"RutubeMini-v2.0.0.zip","size":)" + std::to_string(f.zip.size()) +
              R"(,"browser_download_url":"https://h/z","digest":"sha256:)" + sha + R"("}]})";
     assert(checkForUpdate(f, "api", "v1.0.0", info) == UpdateResult::Ok);
     info.zipUrl = "z";
@@ -73,11 +73,11 @@ int main(int argc, char** argv) {
     // Server sends more than advertised.
     { ReleaseInfo small = info; small.zipSize = 500; assert(downloadRelease(f, small, part, zip, nullptr) != UpdateResult::Ok); std::remove(part.c_str()); }
     // Checksum from SHA256SUMS instead of the API digest.
-    { ReleaseInfo s2 = info; s2.sha256.clear(); s2.sumsUrl = "sums"; s2.zipName = "WiliMini-v2.0.0.zip";
-      f.sums = sha + "  WiliMini-v2.0.0.zip\n";
+    { ReleaseInfo s2 = info; s2.sha256.clear(); s2.sumsUrl = "sums"; s2.zipName = "RutubeMini-v2.0.0.zip";
+      f.sums = sha + "  RutubeMini-v2.0.0.zip\n";
       assert(downloadRelease(f, s2, part, zip, nullptr) == UpdateResult::Ok);
       std::remove(zip.c_str());
-      f.sums = std::string(64, '0') + "  WiliMini-v2.0.0.zip\n";
+      f.sums = std::string(64, '0') + "  RutubeMini-v2.0.0.zip\n";
       assert(downloadRelease(f, s2, part, zip, nullptr) == UpdateResult::ChecksumMismatch);
       f.sums = "garbage"; assert(downloadRelease(f, s2, part, zip, nullptr) == UpdateResult::BadRelease); }
 
