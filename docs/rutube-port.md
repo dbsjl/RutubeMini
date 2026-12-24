@@ -165,3 +165,25 @@ synthetic 206, 200-at-zero, malformed `Content-Range`, 416, redirect, and
 cancellation cases. Only after a real public RuTube candidate has been
 independently verified as seekable and codec-compatible should the PSP player
 receive it. This review does not enable playback.
+
+
+### Range protocol hardening (in progress)
+
+- [x] Added a strict, host-testable parser for satisfied `Content-Range`
+  values using 64-bit intermediate arithmetic. It rejects malformed ranges,
+  integer overflow, reversed intervals, and totals that do not exceed the
+  final byte offset.
+- [x] Wired the strict parser and response validator into the existing PSP
+  range transport. The current transport now rejects invalid 206 offsets and
+  accepts a 200 fallback only for the initial request; its existing 416/EOF
+  behavior remains unchanged.
+- [x] Added host tests for valid 206 responses, offset mismatches, initial 200
+  fallback, invalid non-zero 200 fallback, malformed ranges, and integer
+  overflow. Registered them in the host test script and focused GitHub Actions
+  workflow.
+- [ ] Run the host tests in CI and verify the PSP build. The helper is a
+  protocol-hardening step, not yet a provider-neutral RuTube source.
+- [ ] Remove Bilibili-specific request headers/referer from the generic
+  transport only as part of an explicit provider-neutral refactor; the
+  existing range downloader still sends Bilibili Origin/Referer and must not
+  be used directly for RuTube.
