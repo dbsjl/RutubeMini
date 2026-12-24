@@ -41,7 +41,7 @@ int main() {
         return response;
     });
     auto denied = RutubePlaybackService(blocked).resolve("0123456789abcdef0123456789abcdef");
-    assert(!denied && denied.error.kind == ErrorKind::Unsupported);
+    assert(!denied && denied.error.kind == ErrorKind::ApiRejected);
 
     HttpClient malformed([](const std::string &, ErrorOperation) {
         HttpResponse response;
