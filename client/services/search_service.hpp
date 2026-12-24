@@ -4,7 +4,7 @@
 #include <cstdint>
 
 namespace pspapp {
-enum class SearchType { Video = 0, Bangumi = 1, Cinema = 2 };
+enum class SearchType { Video = 0, Bangumi = 1, Cinema = 2, Rutube = 3 };
 
 inline const char *searchTypeParam(SearchType type) {
     switch (type) {
@@ -18,6 +18,7 @@ inline const char *searchTypeLabel(SearchType type) {
     switch (type) {
     case SearchType::Bangumi: return "番剧";
     case SearchType::Cinema: return "影视";
+    case SearchType::Rutube: return "RuTube";
     default: return "视频";
     }
 }
