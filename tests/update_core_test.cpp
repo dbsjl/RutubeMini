@@ -19,25 +19,25 @@ int main() {
     const std::string hex(64, 'A');
     std::string good = R"({"tag_name":"v1.2.0","body":"notes","draft":false,"prerelease":false,"assets":[
       {"name":"SHA256SUMS","browser_download_url":"https://x/SHA256SUMS"},
-      {"name":"WiliMini-v1.2.0.zip","size":123,"browser_download_url":"https://x/z.zip","digest":"sha256:)" + hex + R"("}]})";
+      {"name":"RutubeMini-v1.2.0.zip","size":123,"browser_download_url":"https://x/z.zip","digest":"sha256:)" + hex + R"("}]})";
     ReleaseInfo r;
     assert(parseRelease(good, r) && r.tag == "v1.2.0" && r.zipSize == 123 && r.sha256 == std::string(64, 'a'));
     assert(r.sumsUrl == "https://x/SHA256SUMS" && r.notes == "notes");
     assert(!parseRelease("garbage", r) && !parseRelease("[]", r) && !parseRelease("{}", r));
     assert(!parseRelease(R"({"tag_name":"v1.2.0","prerelease":true,"assets":[]})", r));
     assert(!parseRelease(R"({"tag_name":"v1.2.0","draft":true,"assets":[]})", r));
-    assert(!parseRelease(R"({"tag_name":"v1.2.0","assets":[{"name":"WiliMini-v1.2.0.zip","browser_download_url":"http://x/z"}]})", r)); // http
-    assert(!parseRelease(R"({"tag_name":"v1.2.0","assets":[{"name":"WiliMini-v1.2.0.zip","browser_download_url":"https://x/z"}]})", r)); // no checksum
+    assert(!parseRelease(R"({"tag_name":"v1.2.0","assets":[{"name":"RutubeMini-v1.2.0.zip","browser_download_url":"http://x/z"}]})", r)); // http
+    assert(!parseRelease(R"({"tag_name":"v1.2.0","assets":[{"name":"RutubeMini-v1.2.0.zip","browser_download_url":"https://x/z"}]})", r)); // no checksum
     assert(!parseRelease(R"({"tag_name":"v1.2.0","assets":[{"name":"other.zip","browser_download_url":"https://x/z"}]})", r));
     assert(!parseRelease(R"({"tag_name":"v1.2.0","assets":null})", r));
     assert(!parseRelease(std::string(kMaxReleaseJson + 1, ' '), r));
     std::string big = R"({"tag_name":"v1.2.0","body":")" + std::string(100000, 'x') +
-        R"(","assets":[{"name":"WiliMini-v1.2.0.zip","browser_download_url":"https://x/z","digest":"sha256:)" + hex + R"("}]})";
+        R"(","assets":[{"name":"RutubeMini-v1.2.0.zip","browser_download_url":"https://x/z","digest":"sha256:)" + hex + R"("}]})";
     assert(parseRelease(big, r) && r.notes.size() == kMaxReleaseNotes);
 
-    std::string sums = hex + "  WiliMini-v1.2.0.zip\r\n" + std::string(64, 'b') + " *other.zip\n";
+    std::string sums = hex + "  RutubeMini-v1.2.0.zip\r\n" + std::string(64, 'b') + " *other.zip\n";
     std::string h;
-    assert(findChecksum(sums, "WiliMini-v1.2.0.zip", h) && h == std::string(64, 'a'));
+    assert(findChecksum(sums, "RutubeMini-v1.2.0.zip", h) && h == std::string(64, 'a'));
     assert(findChecksum(sums, "other.zip", h) && h == std::string(64, 'b'));
     assert(!findChecksum(sums, "missing.zip", h) && !findChecksum("", "x", h));
 
