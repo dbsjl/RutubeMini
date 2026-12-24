@@ -72,7 +72,7 @@
   "help_mine": "{confirm} 打开账号或本地记录",
   "help_detail": "{icon_up_down} 分P，{icon_square} 稍后观看，{icon_r} 评论",
   "help_comments": "{icon_up_down} 选择评论，{icon_cross} 展开，{icon_left} 点赞，{icon_right} 回复列表，{icon_triangle} 菜单，{icon_square} 评论",
-  "about_design": "PSP 上的第三方 RuTube 客户端",
+  "about_design": "PSP 上的 RuTube 搜索原型 · 暂不支持视频播放",
   "about_reference": "受 Wiliwili 启发 · 界面与素材参考 Wiliwili",
   "about_font": "github.com/dbsjl/RutubeMini",
   "about_license": "查看开源许可",
