@@ -95,7 +95,7 @@ struct FileWrite : FileSink {
     std::vector<char> ioBuf_;
     FileWrite() : ioBuf_(64u * 1024u) {}
     bool begin(const std::string& path, uint64_t) override {
-        if (path.compare(0, 9, "WiliMini/") != 0 || path.size() == 9) return false;
+        if (path.compare(0, 9, "RutubeMini/") != 0 || path.size() == 9) return false;
         std::string rel = path.substr(9);
         if (!wili_ok(rel)) return false;
         cur = joinRoot(root, "pending/" + rel);
@@ -142,8 +142,8 @@ const UpdateSource kUpdateSources[2] = {
 };
 #else
 const UpdateSource kUpdateSources[2] = {
-    {"GitHub", "https://api.github.com/repos/wilimini/WiliMini/releases/latest"},
-    {"Codeberg", "https://codeberg.org/api/v1/repos/wilimini/WiliMini/releases/latest"},
+    {"GitHub", "https://api.github.com/repos/wilimini/RutubeMini/releases/latest"},
+    {"Codeberg", "https://codeberg.org/api/v1/repos/wilimini/RutubeMini/releases/latest"},
 };
 #endif
 
@@ -219,8 +219,8 @@ UpdateResult stageRelease(const std::string& zipPath, const std::string& expecte
     if (listZip(src, entries) != ZipError::Ok) return UpdateResult::Package;
     bool hasPrx = false, hasEboot = false;
     for (auto& e : entries) {
-        if (e.path == "WiliMini/EBOOT.PBP") hasEboot = true;
-        if (e.path == "WiliMini/wili_mini.prx") hasPrx = true;
+        if (e.path == "RutubeMini/EBOOT.PBP") hasEboot = true;
+        if (e.path == "RutubeMini/wili_mini.prx") hasPrx = true;
     }
     if (!hasEboot || !hasPrx) return UpdateResult::Package; // not a full package: never stage it
     FileWrite w;
