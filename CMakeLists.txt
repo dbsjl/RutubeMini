@@ -276,11 +276,13 @@ add_custom_command(
     COMMAND "${Python3_EXECUTABLE}" "${ROOT}/scripts/generate-localization.py"
         --zh-hans "${ROOT}/resources/i18n/zh-Hans.json"
         --en-us "${ROOT}/resources/i18n/en-US.json"
+        --ru-ru "${ROOT}/resources/i18n/ru-RU.json"
         --output-dir "${CMAKE_BINARY_DIR}/generated"
     DEPENDS
         "${ROOT}/scripts/generate-localization.py"
         "${ROOT}/resources/i18n/zh-Hans.json"
         "${ROOT}/resources/i18n/en-US.json"
+        "${ROOT}/resources/i18n/ru-RU.json"
     VERBATIM
     COMMENT "Generating static localization tables")
 add_custom_target(generate_localization DEPENDS ${LOCALIZATION_OUTPUTS})
