@@ -11,6 +11,7 @@ on:
       - "client/bilibili.c"
       - "tests/http_range_protocol_test.c"
       - "tools/test-host.sh"
+      - "tools/test-memory-profiles.sh"
       - "client/services/search_service.hpp"
       - "client/app.cpp"
       - "client/app.hpp"
@@ -33,6 +34,7 @@ on:
       - "client/services/http_range_protocol.h"
       - "tests/http_range_protocol_test.c"
       - "tools/test-host.sh"
+      - "tools/test-memory-profiles.sh"
 
 permissions:
   contents: read
