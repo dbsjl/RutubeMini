@@ -90,3 +90,23 @@ The adapter is intentionally not wired into the visible search screen yet.
 Its endpoint is undocumented and the returned schema must be verified against
 live responses before enabling it. Playback remains disabled for RuTube until
 the media resolver and PSP format compatibility have been verified.
+
+
+## Current integration status
+
+The search screen now exposes RuTube as a fourth search source alongside the three
+existing Bilibili search categories. Switching to RuTube uses the dedicated
+`RutubeSearchService`; results are converted to `VideoCard` values with
+`VideoProvider::Rutube` and a separate opaque `providerId`. The RuTube ID is
+never copied into `bvid`.
+
+Provider identity is used for result deduplication and thumbnail-cache keys.
+RuTube thumbnail URLs are passed through without Bilibili-specific URL rewriting.
+Selecting a RuTube result currently reports that detail viewing/playback is not
+available; it does not issue a Bilibili detail or playback request.
+
+The focused host workflow checks compilation and parsing of the RuTube search
+adapter. It does not compile the PSP application or establish that the
+undocumented RuTube endpoint is currently stable. Playback remains a separate
+future task requiring inspection of RuTube stream formats and PSP decoder
+compatibility.
