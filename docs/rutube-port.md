@@ -9,11 +9,12 @@ on another device.
 
 The current application is still Bilibili-oriented:
 
-- `SearchService` returns Bilibili's `VideoItemSearchResult` type.
-- Search requests are sent through `BilibiliApi` and Bilibili endpoint constants.
-- `VideoCard`, detail navigation, playback lookup, and parts of the UI use
-  Bilibili identifiers and response models.
-- The PSP player is a separate subsystem. It has strict input, seek, cancellation,
+- The original `SearchService` returns Bilibili's `VideoItemSearchResult` type.
+- Bilibili detail and playback paths still use Bilibili endpoint constants and
+  response models.
+- `VideoCard` now carries an explicit provider and a provider-specific opaque ID,
+  but legacy detail/history/playback models still contain Bilibili fields.
+- The PSP player is a separate subsystem with strict input, seek, cancellation,
   and cleanup requirements documented in `decoder/README.md`.
 
 Changing only the search URL is therefore not a complete port: a RuTube result
@@ -22,8 +23,8 @@ cannot safely be treated as a Bilibili `bvid`.
 ## Porting principles
 
 1. Keep provider-specific HTTP and JSON parsing out of UI code.
-2. Introduce provider-neutral video identity and metadata before switching the
-   search screen. A video ID must retain its provider namespace.
+2. Preserve provider namespaces in video identity; never map a RuTube ID to
+   `bvid`.
 3. Keep the existing Bilibili implementation isolated until the RuTube path is
    complete; do not break the upstream-compatible code while migrating.
 4. Treat undocumented RuTube endpoints as unstable. Validate response status,
@@ -81,20 +82,14 @@ cannot safely be treated as a Bilibili `bvid`.
   pagination, URL encoding, spill-file JSON parsing, and defensive field checks.
 - [x] Added a host-side parser test and registered it in `tools/test-host.sh`.
 - [x] Registered the adapter source in the client CMake target.
-- [ ] Connect the adapter to the search UI and replace Bilibili-specific card
-  identity/navigation with an explicit provider-aware route.
+- [x] Connected the adapter to the search UI as a fourth source, with separate
+  provider identity, deduplication, and native thumbnail URL handling.
 - [ ] Add detail lookup and validate real response fixtures from RuTube.
 - [ ] Implement and validate a seekable MP4 playback resolver for PSP.
 
-The adapter is intentionally not wired into the visible search screen yet.
-Its endpoint is undocumented and the returned schema must be verified against
-live responses before enabling it. Playback remains disabled for RuTube until
-the media resolver and PSP format compatibility have been verified.
-
-
 ## Current integration status
 
-The search screen now exposes RuTube as a fourth search source alongside the three
+The search screen exposes RuTube as a fourth search source alongside the three
 existing Bilibili search categories. Switching to RuTube uses the dedicated
 `RutubeSearchService`; results are converted to `VideoCard` values with
 `VideoProvider::Rutube` and a separate opaque `providerId`. The RuTube ID is
@@ -107,6 +102,37 @@ available; it does not issue a Bilibili detail or playback request.
 
 The focused host workflow checks compilation and parsing of the RuTube search
 adapter. It does not compile the PSP application or establish that the
-undocumented RuTube endpoint is currently stable. Playback remains a separate
-future task requiring inspection of RuTube stream formats and PSP decoder
-compatibility.
+undocumented RuTube search endpoint is currently stable.
+
+## Playback feasibility findings
+
+The existing PSP decoder is not a generic URL player. Its documented input is a
+seekable local MP4 or a host-provided random-access source. The configured media
+pipeline is limited to H.264 video and AAC audio, with 8-bit 4:2:0 video and
+device-specific resolution limits. The current Bilibili range-playback adapter
+also accepts separate video and audio media URLs; it is not a provider-neutral
+single-file MP4 resolver.
+
+The public RuTube player documentation describes an embedded web player controlled
+through browser messaging. That interface is not directly usable by this native
+PSP UI. Public extractor implementations also show that playback metadata can
+contain a mixture of HLS playlists and other balancer formats; the presence of a
+URL alone does not establish that it is a seekable MP4, that its codecs match the
+PSP build, or that byte-range requests work reliably.
+
+Consequently, the next playback change must not simply pass a RuTube URL into
+`BiliMediaUrl` or the Bilibili API path. A safe implementation needs a separate
+RuTube resolver and a source adapter that can verify the actual container,
+video/audio codecs, dimensions, byte-range behavior, redirects, and cancellation
+semantics. If the service only exposes HLS/DASH or an embed player for a given
+video, the client must report that format as unsupported rather than trying to
+bypass the official player or any access controls.
+
+No live RuTube playback response has been validated in this port yet. No
+RuTube playback support, PSP package, or physical-device result is claimed.
+
+## References
+
+- [RuTube Player JS API (archived upstream documentation)](https://github.com/rutube/RutubePlayerJSAPI)
+- [yt-dlp RuTube extractor](https://github.com/yt-dlp/yt-dlp/blob/master/yt_dlp/extractor/rutube.py)
+- [PSP decoder contract and supported media formats](../decoder/README.md)
