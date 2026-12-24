@@ -1053,8 +1053,7 @@ static int range_download_thread(SceSize args, void *argp) {
             }
             const int range_ok = psp_http_range_response_valid(
                 status, transfer.requested_start, transfer.content_range,
-                transfer.response_start, transfer.response_end, transfer.total) ||
-                status == 416;
+                transfer.response_start, transfer.response_end, transfer.total);
             const int reached_eof = !moved && stream->expected > 0 && current_available >= stream->expected;
             successful = !transfer_cancel && !moved &&
                          ((range_ok && (code == CURLE_OK || status == 416)) || reached_eof);
