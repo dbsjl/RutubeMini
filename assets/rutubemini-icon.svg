@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="80" viewBox="0 0 144 80">
+  <rect width="144" height="80" rx="12" fill="#e62117"/>
+  <circle cx="38" cy="40" r="23" fill="#fff"/>
+  <path d="M33 27 L53 40 L33 53 Z" fill="#e62117"/>
+  <text x="69" y="36" font-family="Arial,sans-serif" font-size="15" font-weight="700" fill="#fff">RuTube</text>
+  <text x="69" y="54" font-family="Arial,sans-serif" font-size="12" font-weight="600" fill="#fff">Mini</text>
+</svg>
