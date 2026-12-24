@@ -785,6 +785,7 @@ void bili_set_video_range_cache(unsigned bytes) {
 
 struct BiliRangeStream {
     char label[12];
+    char referer[256];
     char urls[BILI_MEDIA_URLS][4096];
     int url_count;
     int next_url;
@@ -952,7 +953,7 @@ static struct curl_slist *range_headers(void) {
     return headers;
 }
 
-static void range_configure(CURL *curl, const char *url, const char *range,
+static void range_configure(CURL *curl, const char *url, const char *range, const char *referer,
                             size_t (*write_cb)(char *, size_t, size_t, void *),
                             size_t (*header_cb)(char *, size_t, size_t, void *),
                             void *write_data, void *header_data,
@@ -964,7 +965,7 @@ static void range_configure(CURL *curl, const char *url, const char *range,
     curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, error);
     curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
     curl_easy_setopt(curl, CURLOPT_USERAGENT, "wiliwili");
-    curl_easy_setopt(curl, CURLOPT_REFERER, "https://www.bilibili.com");
+    curl_easy_setopt(curl, CURLOPT_REFERER, (referer && referer[0]) ? referer : "https://www.bilibili.com");
     curl_easy_setopt(curl, CURLOPT_CAINFO, "cacert.pem");
     curl_easy_setopt(curl, CURLOPT_CAPATH, (char *)NULL);
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
@@ -1032,7 +1033,7 @@ static int range_download_thread(SceSize args, void *argp) {
             snprintf(transfer.range, sizeof(transfer.range), "%u-", start);
             char curl_error[CURL_ERROR_SIZE] = {0};
             struct curl_slist *headers = NULL;
-            range_configure(curl, url, transfer.range, range_write_data, range_transfer_header,
+            range_configure(curl, url, transfer.range, stream->referer, range_write_data, range_transfer_header,
                             &transfer, &transfer, curl_error, &headers);
             curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, range_progress);
             curl_easy_setopt(curl, CURLOPT_XFERINFODATA, stream);
@@ -1204,6 +1205,7 @@ static int range_start(const BiliMediaUrl *media, const char *label,
         return -1;
     }
     snprintf(stream->label, sizeof(stream->label), "%s", label ? label : "media");
+    if (media->referer) snprintf(stream->referer, sizeof(stream->referer), "%s", media->referer);
     stream->lock = stream->wake = stream->space = stream->sized = stream->thread = -1;
     stream->capacity = (label && strcmp(label, "video") == 0)
         ? bili_video_range_cache_bytes
@@ -1760,6 +1762,32 @@ int bili_prepare_range_playback(const BiliVideo *v, const BiliMediaUrl *video_ur
     out->streaming = 1;
     out->video = video;
     out->audio = audio;
+    return 0;
+}
+
+/* Progressive muxed MP4: a single seekable source carries audio and video. */
+int bili_prepare_single_range_playback(const BiliMediaUrl *media_url, BiliPlayback *out) {
+    if (!media_url || !media_url->url || !out) return -1;
+    memset(out, 0, sizeof(*out));
+    snprintf(out->path, sizeof(out->path), "provider-mp4");
+    if (network_connect() < 0) return -1;
+    network_phase = NET_VIDEO_SOURCE;
+    char error[160] = {0};
+    int64_t media_size = 0;
+    BiliRangeStream *media = NULL;
+    if (range_start(media_url, "video", &media, error, sizeof(error)) < 0) {
+        snprintf(network_error, sizeof(network_error), "%s", error);
+        return -1;
+    }
+    const int64_t deadline = (int64_t)sceKernelGetSystemTimeWide() + 30000000;
+    if (range_wait(media, deadline, &media_size, error, sizeof(error)) < 0) {
+        int failed = 0;
+        range_finish(media, &failed);
+        snprintf(network_error, sizeof(network_error), "%s", error);
+        return -1;
+    }
+    out->streaming = 1;
+    out->video = media;
     return 0;
 }
 
