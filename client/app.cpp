@@ -36,12 +36,17 @@ namespace {
 constexpr size_t kGridColumns = 2;
 constexpr size_t kPageSize = 6;
 
+std::string videoIdentity(const VideoCard& card) {
+    return card.provider == VideoProvider::Rutube ? card.providerId : card.bvid;
+}
+
 size_t appendUniqueCards(std::vector<VideoCard>& target, std::vector<VideoCard>& source) {
     size_t added = 0;
     for (auto& card : source) {
-        if (card.bvid.empty()) continue;
-        const bool exists = std::any_of(target.begin(), target.end(), [&card](const VideoCard& item) {
-            return item.bvid == card.bvid;
+        const std::string identity = videoIdentity(card);
+        if (identity.empty()) continue;
+        const bool exists = std::any_of(target.begin(), target.end(), [&identity](const VideoCard& item) {
+            return videoIdentity(item) == identity;
         });
         if (!exists) {
             target.push_back(std::move(card));
@@ -1588,7 +1593,7 @@ void App::updateCoverQueue() {
         const size_t total = history_.size() + later_.size();
         for (size_t i = first; i < total && i < first + (preferences_.metro() ? kPageSize : 2); ++i) {
             const auto &card = i < history_.size() ? history_[i] : later_[i - history_.size()];
-            enqueue(card.bvid, normalizePicture(card.picture, true));
+            enqueue(videoIdentity(card), normalizePicture(card.picture, true));
         }
     } else if (hasBrowse()) {
         if (browseState().page.request.kind == BrowseKind::Image) {
