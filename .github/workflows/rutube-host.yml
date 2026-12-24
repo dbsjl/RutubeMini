@@ -5,6 +5,11 @@ on:
     branches: [feature/rutube-provider]
     paths:
       - "client/services/rutube_search_service.*"
+      - "client/services/search_service.hpp"
+      - "client/app.cpp"
+      - "client/app.hpp"
+      - "client/navigation.hpp"
+      - "client/ui.cpp"
       - "tests/rutube_search_test.cpp"
       - ".github/workflows/rutube-host.yml"
   pull_request:
