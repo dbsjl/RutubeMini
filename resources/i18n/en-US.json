@@ -72,7 +72,7 @@
   "help_mine": "{confirm} Open account or local history",
   "help_detail": "{icon_up_down} Choose part · {icon_square} Watch later · {icon_r} Comments",
   "help_comments": "{icon_up_down} Select · {icon_cross} Expand · {icon_left} Like · {icon_right} Replies · {icon_triangle} Menu · {icon_square} Comment",
-  "about_design": "Third-party RuTube client for PSP (search integration in progress)",
+  "about_design": "RuTube search prototype for PSP · video playback is not yet supported",
   "about_reference": "Inspired by Wiliwili · UI and assets referenced from Wiliwili",
   "about_font": "github.com/dbsjl/RutubeMini",
   "about_license": "Open source licenses",
