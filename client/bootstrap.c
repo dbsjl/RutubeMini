@@ -13,7 +13,7 @@
 #include <wili_log.h>
 #include "me_backend_select.h"
 #include <wili_update_swap_posix.h>
-PSP_MODULE_INFO("WiliMini loader",PSP_MODULE_USER,0,1);
+PSP_MODULE_INFO("RutubeMini loader",PSP_MODULE_USER,0,1);
 PSP_MAIN_THREAD_ATTR(PSP_THREAD_ATTR_USER);
 PSP_HEAP_SIZE_KB(128);
 static int start(const char *path){
@@ -90,6 +90,6 @@ int main(int argc,char **argv){
     sceKernelExitDeleteThread(0);return 0;
 failed:
     printf("LOADER startup failed: 0x%08x root=%s\n", r, root ? root : "none");
-    pspDebugScreenInit();pspDebugScreenPrintf("WiliMini startup failed: 0x%08x\nRoot: %s\nCheck PRXs, cacert.pem and wqy.bmf.\n",r,root?root:"no complete package");
+    pspDebugScreenInit();pspDebugScreenPrintf("RutubeMini startup failed: 0x%08x\nRoot: %s\nCheck PRXs, cacert.pem and wqy.bmf.\n",r,root?root:"no complete package");
     sceKernelDelayThread(5000000);sceKernelExitGame();return 0;
 }
