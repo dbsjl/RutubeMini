@@ -1,6 +1,7 @@
 #include "playback.hpp"
 #include "memory_budget.hpp"
 #include "services/bilibili_api.hpp"
+#include "services/rutube_playback_service.hpp"
 #include "api/wiliwili/bilibili/api.h"
 
 #include <algorithm>
@@ -144,6 +145,47 @@ int preparePlayback(const BiliVideo& video, BiliPlayback& playback, std::string&
                                    ErrorOperation::PreparePlayback, -1, 0,
                                    network_error[0] ? network_error : "dash_unavailable"};
 
+    return -1;
+}
+
+int prepareRutubePlayback(const std::string& videoId, BiliPlayback& playback,
+                           std::string& error, AppError* typedError) {
+    if (transfer_cancel) { error = "Cancelled"; return -1; }
+    RutubePlaybackService service;
+    auto resolved = service.resolve(videoId);
+    if (!resolved) {
+        if (typedError) *typedError = resolved.error;
+        error = errorMessage(resolved.error);
+        return -1;
+    }
+
+    // PSP FFmpeg is built for MOV/MP4 + H.264/AAC. HLS/F4M and unknown
+    // variants are intentionally not passed to the native player.
+    const RutubeMediaCandidate* selected = nullptr;
+    for (const auto& candidate : resolved.value.candidates) {
+        if (candidate.kind == RutubeMediaKind::ProgressiveMp4) {
+            selected = &candidate;
+            break;
+        }
+    }
+    if (!selected) {
+        error = "RuTube не предоставил совместимый MP4-поток";
+        if (typedError) *typedError = {ErrorDomain::Playback, ErrorKind::Unsupported,
+            ErrorOperation::PreparePlayback, -1, 0, "rutube_progressive_mp4_unavailable"};
+        return -1;
+    }
+
+    BiliMediaUrl media{};
+    media.url = selected->url.c_str();
+    media.referer = "https://rutube.ru/";
+    const int result = bili_prepare_single_range_playback(&media, &playback);
+    if (result == 0 && !transfer_cancel) return 0;
+    if (result == 0) bili_finish_playback(&playback);
+    error = transfer_cancel ? "Cancelled" :
+        (network_error[0] ? network_error : "Не удалось открыть MP4-поток RuTube");
+    if (typedError) *typedError = {ErrorDomain::Playback, ErrorKind::Unknown,
+        ErrorOperation::PreparePlayback, result, 0,
+        network_error[0] ? network_error : "rutube_mp4_transport_failed"};
     return -1;
 }
 
