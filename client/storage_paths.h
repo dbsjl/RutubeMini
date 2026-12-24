@@ -41,9 +41,9 @@ static inline const char *wili_resolve_package_root(int argc, char **argv,
                                                     int require_me,
                                                     char *out, size_t cap) {
     static const char *const psplink_fallbacks[] = {
-        "ms0:/PSP/GAME/WiliMini",
-        "ef0:/PSP/GAME/WiliMini",
-        "host0:/dist/PSP/GAME/WiliMini"
+        "ms0:/PSP/GAME/RutubeMini",
+        "ef0:/PSP/GAME/RutubeMini",
+        "host0:/dist/PSP/GAME/RutubeMini"
     };
     if (!file_exists || !out || cap == 0) return NULL;
     if (argc > 1 && argv && argv[1] && argv[1][0]) {
