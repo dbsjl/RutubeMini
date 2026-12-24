@@ -142,8 +142,8 @@ const UpdateSource kUpdateSources[2] = {
 };
 #else
 const UpdateSource kUpdateSources[2] = {
-    {"GitHub", "https://api.github.com/repos/wilimini/RutubeMini/releases/latest"},
-    {"Codeberg", "https://codeberg.org/api/v1/repos/wilimini/RutubeMini/releases/latest"},
+    {"GitHub", "https://api.github.com/repos/dbsjl/RutubeMini/releases/latest"},
+    {"Codeberg", "https://codeberg.org/api/v1/repos/dbsjl/RutubeMini/releases/latest"},
 };
 #endif
 
