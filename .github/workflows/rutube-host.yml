@@ -8,6 +8,7 @@ on:
       - "client/services/rutube_playback_service.*"
       - "tests/rutube_playback_test.cpp"
       - "client/services/http_range_protocol.h"
+      - "client/bilibili.c"
       - "tests/http_range_protocol_test.c"
       - "tools/test-host.sh"
       - "client/services/search_service.hpp"
