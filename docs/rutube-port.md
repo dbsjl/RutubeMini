@@ -85,7 +85,7 @@ cannot safely be treated as a Bilibili `bvid`.
 - [x] Connected the adapter to the search UI as a fourth source, with separate
   provider identity, deduplication, and native thumbnail URL handling.
 - [ ] Add detail lookup and validate real response fixtures from RuTube.
-- [ ] Implement and validate a seekable MP4 playback resolver for PSP.
+- [x] Add an isolated playback-options metadata resolver and host tests for response validation and format classification.\n- [ ] Verify a returned MP4 is seekable, codec-compatible, and safe to expose through the PSP random-access source before enabling playback.
 
 ## Current integration status
 
