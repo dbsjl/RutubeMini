@@ -1522,7 +1522,10 @@ void App::loadNextPage() {
 
 void App::startDetail(const VideoCard& card) {
     if (card.provider == VideoProvider::Rutube) {
-        status_ = "RuTube: просмотр пока не поддерживается";
+        // RuTube search currently provides a playable card but no full detail API.
+        // Start its verified progressive MP4 path directly rather than routing it
+        // through Bilibili's bvid/cid detail endpoint.
+        startPlay(card);
         return;
     }
     jobCard_ = card;
@@ -1536,10 +1539,6 @@ void App::startComments() {
 }
 
 void App::startPlay(const VideoCard& card) {
-    if (card.provider == VideoProvider::Rutube) {
-        status_ = "RuTube: воспроизведение пока не поддерживается";
-        return;
-    }
     jobCard_ = card;
     startJob(Job::Play);
 }
@@ -2615,15 +2614,22 @@ void App::runJob() {
             });
         jobResult_ = ok && !transfer_cancel ? 0 : -1;
     } else if (job_ == Job::Play || job_ == Job::CommunityPlay) {
-        BiliVideo video{};
-        std::snprintf(video.bvid, sizeof(video.bvid), "%s", jobCard_.bvid.c_str());
-        std::snprintf(video.title, sizeof(video.title), "%s", jobCard_.title.c_str());
-        std::snprintf(video.author, sizeof(video.author), "%s", jobCard_.author.c_str());
-        std::snprintf(video.picture, sizeof(video.picture), "%s", jobCard_.picture.c_str());
-        video.cid = static_cast<long long>(jobCard_.cid);
-        video.duration = jobCard_.duration;
         std::string playbackError;
-        const int result = preparePlayback(video, stagedPlayback_, playbackError, playbackQuality_, &jobTypedError_);
+        int result = -1;
+        if (job_ == Job::Play && jobCard_.provider == VideoProvider::Rutube) {
+            result = prepareRutubePlayback(jobCard_.providerId, stagedPlayback_,
+                                           playbackError, &jobTypedError_);
+        } else {
+            BiliVideo video{};
+            std::snprintf(video.bvid, sizeof(video.bvid), "%s", jobCard_.bvid.c_str());
+            std::snprintf(video.title, sizeof(video.title), "%s", jobCard_.title.c_str());
+            std::snprintf(video.author, sizeof(video.author), "%s", jobCard_.author.c_str());
+            std::snprintf(video.picture, sizeof(video.picture), "%s", jobCard_.picture.c_str());
+            video.cid = static_cast<long long>(jobCard_.cid);
+            video.duration = jobCard_.duration;
+            result = preparePlayback(video, stagedPlayback_, playbackError,
+                                     playbackQuality_, &jobTypedError_);
+        }
         if (result < 0) {
             jobError_ = playbackError.empty() ? "无法准备视频流" : playbackError;
             jobResult_ = result;
