@@ -80,7 +80,7 @@ bool parseRelease(std::string_view text, ReleaseInfo& out) {
     if (r.notes.size() > kMaxReleaseNotes) r.notes.resize(kMaxReleaseNotes);
     auto assets = j.find("assets");
     if (assets == j.end() || !assets->is_array()) return false;
-    const std::string want = "WiliMini-" + r.tag + ".zip";
+    const std::string want = "RutubeMini-" + r.tag + ".zip";
     for (const auto& a : *assets) {
         if (!a.is_object()) continue;
         std::string name = str(a, "name");
