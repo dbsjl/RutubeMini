@@ -1706,8 +1706,9 @@ void drawHeader(const pspapp::App& app) {
     if (!mat) fillRect(38, 26, 430, 1, kLine);
     if (app.tab() == pspapp::Tab::Search) {
         if (app.searchView() == pspapp::SearchView::Results) {
-            const pspapp::SearchType types[3] = {
-                pspapp::SearchType::Video, pspapp::SearchType::Bangumi, pspapp::SearchType::Cinema};
+            const pspapp::SearchType types[4] = {
+                pspapp::SearchType::Video, pspapp::SearchType::Bangumi,
+                pspapp::SearchType::Cinema, pspapp::SearchType::Rutube};
             const uint32_t activeCol = mat ? kMatOnAppBar : kPink;
             const uint32_t dimCol = mat ? kMatAppBarDim : kTextDim;
             const int iconY = mat ? 8 : 6;
@@ -1715,19 +1716,19 @@ void drawHeader(const pspapp::App& app) {
             const int lW = bitmapMeasure(BTN_L, 12);
             const int rW = bitmapMeasure(BTN_R, 12);
             int totalW = lW + 6 + rW;
-            int tabWs[3]{};
-            for (int i = 0; i < 3; ++i) {
+            int tabWs[4]{};
+            for (int i = 0; i < 4; ++i) {
                 tabWs[i] = std::max(32, bitmapMeasure(pspapp::searchTypeLabel(types[i]), 12) + 8);
-                totalW += tabWs[i] + (i < 2 ? 6 : 0);
+                totalW += tabWs[i] + (i < 3 ? 6 : 0);
             }
             int x = (mat ? (left + span) : 468) - totalW;
             drawText(x, iconY, 0.5f, dimCol, BTN_L, lW + 4);
             x += lW + 6;
-            for (int i = 0; i < 3; ++i) {
+            for (int i = 0; i < 4; ++i) {
                 const bool sel = app.searchType() == types[i];
                 drawText(x, labelY, 0.6f, sel ? activeCol : dimCol, pspapp::searchTypeLabel(types[i]), tabWs[i], true);
                 if (sel) fillRect(x + 4, mat ? 25 : 24, tabWs[i] - 8, mat ? 3 : 2, activeCol);
-                x += tabWs[i] + (i < 2 ? 6 : 0);
+                x += tabWs[i] + (i < 3 ? 6 : 0);
             }
             drawText(x + 2, iconY, 0.5f, dimCol, BTN_R, rW + 4);
             return;
@@ -2648,7 +2649,8 @@ void drawVideoGrid(const pspapp::App& app) {
         std::string meta = card.author;
         if (card.views > 0) meta += "  ·  " + formatCount(card.views);
         if (card.duration > 0) meta += "  ·  " + formatDuration(card.duration);
-        items.push_back({&card.bvid, &card.title, std::move(meta), card.duration});
+        items.push_back({card.provider == pspapp::VideoProvider::Rutube ? &card.providerId : &card.bvid,
+                         &card.title, std::move(meta), card.duration});
     }
     syncFixedWindow(app, 1, kRowPitch);
     const int selected = static_cast<int>(app.selection());
