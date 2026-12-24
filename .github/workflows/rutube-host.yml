@@ -10,6 +10,7 @@ on:
       - "client/services/http_range_protocol.h"
       - "client/bilibili.c"
       - "tests/http_range_protocol_test.c"
+      - "tests/storage_paths_test.c"
       - "tools/test-host.sh"
       - "tools/test-memory-profiles.sh"
       - "client/preferences.cpp"
