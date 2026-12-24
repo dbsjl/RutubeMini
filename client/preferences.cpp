@@ -162,7 +162,7 @@ bool loadPreferences(const char* path, Preferences& preferences) {
             else if (button == "cross") loaded.confirmWithCircle = false;
             else return false;
         }
-        const std::string locale = root.value("locale", std::string("zh-Hans"));
+        const std::string locale = root.value("locale", std::string("ru-RU"));
         if (locale == "zh-Hans") loaded.locale = Locale::ZhHans;
         else if (locale == "en-US") loaded.locale = Locale::EnUs;
         else if (locale == "ru-RU") loaded.locale = Locale::RuRu;
