@@ -19,7 +19,9 @@ on:
     branches: [main]
     paths:
       - "client/services/rutube_search_service.*"
+      - "client/services/rutube_playback_service.*"
       - "tests/rutube_search_test.cpp"
+      - "tests/rutube_playback_test.cpp"
       - ".github/workflows/rutube-host.yml"
 
 permissions:
@@ -41,10 +43,10 @@ jobs:
         run: ./rutube-search-test
       - name: Compile RuTube playback metadata test
         run: |
-          c++ -std=c++17 -Wall -Wextra -Werror \\
-            -Ithird_party/nlohmann -Iclient \\
-            tests/rutube_playback_test.cpp \\
-            client/services/rutube_playback_service.cpp \\
+          c++ -std=c++17 -Wall -Wextra -Werror \
+            -Ithird_party/nlohmann -Iclient \
+            tests/rutube_playback_test.cpp \
+            client/services/rutube_playback_service.cpp \
             -o rutube-playback-test
       - name: Run RuTube playback metadata test
         run: ./rutube-playback-test
