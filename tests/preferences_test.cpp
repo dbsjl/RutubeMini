@@ -89,16 +89,16 @@ int main(int argc, char** argv) {
     value.saveLogFiles = false;
     assert(pspapp::savePreferences(path, value));
     assert(pspapp::loadPreferences(path, filesRestored) && !filesRestored.saveLogFiles);
-    // Update source: Codeberg by default, both choices round-trip, unknown values keep the default.
+    // Update source: GitHub by default, both choices round-trip, unknown values keep the default.
     pspapp::Preferences channelValue;
-    assert(pspapp::loadPreferences(path, channelValue) && channelValue.updateChannel == 1);
+    assert(pspapp::loadPreferences(path, channelValue) && channelValue.updateChannel == 0);
     channelValue.updateChannel = 0;
     assert(pspapp::savePreferences(path, channelValue));
     pspapp::Preferences channelRestored;
     assert(pspapp::loadPreferences(path, channelRestored) && channelRestored.updateChannel == 0);
     channelValue.updateChannel = 1;
     assert(pspapp::savePreferences(path, channelValue));
-    assert(pspapp::loadPreferences(path, channelRestored) && channelRestored.updateChannel == 1);
+    assert(pspapp::loadPreferences(path, channelRestored) && channelRestored.updateChannel == 0);
     std::ofstream(path) << R"({"version":1,"dark_theme":false,"body_size":14,"show_covers":true,"slow_repeat":false,"update_channel":"mirror"})";
     assert(pspapp::loadPreferences(path, channelRestored) && channelRestored.updateChannel == 1);
     // The home style defaults to Material when unspecified, round-trips, and is validated.
