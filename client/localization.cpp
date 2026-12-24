@@ -4,7 +4,9 @@
 namespace pspapp {
 const char* text(TextId id, Locale locale) {
     const auto index = static_cast<std::size_t>(id);
-    return locale == Locale::EnUs ? kTranslationsEnUs[index] : kTranslationsZhHans[index];
+    if (locale == Locale::EnUs) return kTranslationsEnUs[index];
+    if (locale == Locale::RuRu) return kTranslationsRuRu[index];
+    return kTranslationsZhHans[index];
 }
 
 std::string formatText(TextId id, Locale locale, std::initializer_list<TextArg> args) {
@@ -25,6 +27,8 @@ const char* buttonGlyph(ControllerButton button) {
 }
 
 const char* localeCode(Locale locale) {
-    return locale == Locale::EnUs ? "en-US" : "zh-Hans";
+    if (locale == Locale::EnUs) return "en-US";
+    if (locale == Locale::RuRu) return "ru-RU";
+    return "zh-Hans";
 }
 } // namespace pspapp
