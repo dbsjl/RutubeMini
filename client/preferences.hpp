@@ -69,7 +69,7 @@ struct Preferences {
     bool confirmWithCircle = false;
     // Release source for Settings > Check for updates: 0 GitHub, 1 Codeberg (no automatic fallback).
     int updateChannel = 1;
-    Locale locale = Locale::ZhHans;
+    Locale locale = Locale::RuRu;
     LogVerbosity logLevel = LogVerbosity::Info;
     // Off by default: no log text is written to the Memory Stick unless this is on.
     bool saveLogFiles = false;
