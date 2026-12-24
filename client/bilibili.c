@@ -10,6 +10,7 @@
 #include <string.h>
 #include <strings.h>
 #include <stdint.h>
+#include <limits.h>
 #ifndef HOST_TEST
 #include <pspkernel.h>
 #include <psputility.h>
