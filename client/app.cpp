@@ -1587,8 +1587,12 @@ void App::updateCoverQueue() {
     } else if (screen() == Screen::Home && root().tab != Tab::Mine &&
                (root().tab != Tab::Search || root().searchView == SearchView::Results)) {
         const auto &list = cards();
-        for (size_t i = first; i < list.size() && i < first + kPageSize; ++i)
-            enqueue(list[i].bvid, normalizePicture(list[i].picture, true));
+        for (size_t i = first; i < list.size() && i < first + kPageSize; ++i) {
+            const auto &card = list[i];
+            const std::string url = card.provider == VideoProvider::Rutube
+                ? card.picture : normalizePicture(card.picture, true);
+            enqueue(videoIdentity(card), url);
+        }
     } else if (screen() == Screen::Mine) {
         const size_t total = history_.size() + later_.size();
         for (size_t i = first; i < total && i < first + (preferences_.metro() ? kPageSize : 2); ++i) {
