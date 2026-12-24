@@ -1,5 +1,6 @@
 #include <errno.h>
 #include "services/playback_request_policy.h"
+#include "services/http_range_protocol.h"
 #include "bilibili.h"
 #include "json.h"
 #include "json_drop.h"
@@ -803,7 +804,7 @@ struct BiliRangeStream {
 
 typedef struct {
     BiliRangeStream *stream;
-    unsigned generation, requested_start, response_start, total, received;
+    unsigned generation, requested_start, response_start, response_end, total, received;
     int content_range;
     char range[64];
 } RangeTransfer;
@@ -843,10 +844,12 @@ static void range_parse_headers(const char *line, size_t length, RangeTransfer *
         if (value_length >= sizeof(text)) value_length = sizeof(text) - 1;
         memcpy(text, value, value_length);
         text[value_length] = 0;
-        unsigned long long start = 0, end = 0, total = 0;
-        if (sscanf(text, "bytes %llu-%llu/%llu", &start, &end, &total) == 3) {
+        uint64_t start = 0, end = 0, total = 0;
+        if (psp_http_parse_content_range(text, strlen(text), &start, &end, &total) == 0 &&
+            start <= UINT_MAX && end <= UINT_MAX && total <= UINT_MAX) {
             if (transfer) {
                 transfer->response_start = (unsigned)start;
+                transfer->response_end = (unsigned)end;
                 transfer->total = (unsigned)total;
                 transfer->content_range = 1;
             }
@@ -1047,10 +1050,10 @@ static int range_download_thread(SceSize args, void *argp) {
                 start = current_available;
                 stream->last_http_status = 0;
             }
-            const int range_ok = status == 206 ? transfer.content_range &&
-                                                   transfer.response_start == transfer.requested_start
-                                 : status == 200 ? transfer.requested_start == 0 && !transfer.content_range
-                                                 : status == 416;
+            const int range_ok = psp_http_range_response_valid(
+                status, transfer.requested_start, transfer.content_range,
+                transfer.response_start, transfer.response_end, transfer.total) ||
+                status == 416;
             const int reached_eof = !moved && stream->expected > 0 && current_available >= stream->expected;
             successful = !transfer_cancel && !moved &&
                          ((range_ok && (code == CURLE_OK || status == 416)) || reached_eof);
