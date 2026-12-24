@@ -29,6 +29,10 @@ on:
       - "tests/rutube_search_test.cpp"
       - "tests/rutube_playback_test.cpp"
       - ".github/workflows/rutube-host.yml"
+      - "client/bilibili.c"
+      - "client/services/http_range_protocol.h"
+      - "tests/http_range_protocol_test.c"
+      - "tools/test-host.sh"
 
 permissions:
   contents: read
