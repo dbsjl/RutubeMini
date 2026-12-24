@@ -446,13 +446,18 @@ add_custom_command(TARGET bootstrap POST_BUILD
 
 set(LOADER_PARAM_SFO "${CMAKE_BINARY_DIR}/loader/PARAM.SFO")
 set(LOADER_EBOOT_PBP "${CMAKE_BINARY_DIR}/loader/EBOOT.PBP")
-set(ICON0_PNG "${ROOT}/assets/ICON0.png")
+set(ICON0_PNG "${CMAKE_BINARY_DIR}/RutubeMini_ICON0.png")
+find_program(RSVG_CONVERT_EXECUTABLE rsvg-convert REQUIRED)
+add_custom_command(OUTPUT "${ICON0_PNG}"
+    COMMAND "${RSVG_CONVERT_EXECUTABLE}" -w 144 -h 80 -o "${ICON0_PNG}" "${ROOT}/assets/rutubemini-icon.svg"
+    DEPENDS "${ROOT}/assets/rutubemini-icon.svg"
+    COMMENT "Rendering RutubeMini PSP icon")
 set(PIC1_PNG "${ROOT}/assets/PIC1.png")
 add_custom_command(OUTPUT "${LOADER_EBOOT_PBP}"
     BYPRODUCTS "${LOADER_PARAM_SFO}"
     # APP_VER accepts a numeric PSP version, not git-describe suffixes.
     # Keep the full build identifier in TITLE and the build manifest instead.
-    COMMAND "${PSPDEV}/bin/mksfoex" -d MEMSIZE=1 "WiliMini ${BILI_BUILD_VERSION}" "${LOADER_PARAM_SFO}"
+    COMMAND "${PSPDEV}/bin/mksfoex" -d MEMSIZE=1 "RutubeMini ${BILI_BUILD_VERSION}" "${LOADER_PARAM_SFO}"
     COMMAND "${PSPDEV}/bin/pack-pbp"
         "${LOADER_EBOOT_PBP}"
         "${LOADER_PARAM_SFO}"
@@ -464,7 +469,7 @@ add_custom_command(OUTPUT "${LOADER_EBOOT_PBP}"
     COMMENT "Generating loader EBOOT.PBP")
 add_custom_target(eboot DEPENDS "${LOADER_EBOOT_PBP}")
 
-set(PACKAGE_DIR "${BILI_DIST_DIR}/PSP/GAME/WiliMini")
+set(PACKAGE_DIR "${BILI_DIST_DIR}/PSP/GAME/RutubeMini")
 add_custom_target(package
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${PACKAGE_DIR}/licenses"
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${PACKAGE_DIR}/cache"
@@ -506,7 +511,7 @@ add_custom_target(package
         --build-type "${CMAKE_BUILD_TYPE}"
         --me-backends ${BILI_ME_BACKENDS}
     DEPENDS wili_mini wili_mini_1000 me_bridge me_bridge_custom_core eboot
-    COMMENT "Packaging PSP/GAME/WiliMini")
+    COMMENT "Packaging PSP/GAME/RutubeMini")
 
 endif()
 
