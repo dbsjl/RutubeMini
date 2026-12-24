@@ -66,7 +66,7 @@ jobs:
 
       - name: Refuse to build from a fork
         if: >-
-          (steps.exists.outputs.ci != 'true' || steps.exists.outputs.playback != 'true') &&
+          (steps.exists.outputs.ci != 'true' || (github.workflow != 'Build PSP package' && steps.exists.outputs.playback != 'true')) &&
           github.event.pull_request.head.repo.fork == true
         run: |
           echo "::error::The CI image for this change is not published and fork pull requests cannot push it. A maintainer must run the CI image workflow on the base repository."
@@ -88,7 +88,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=wilimini-ci
 
       - name: Build and push playback test image (contains ME firmware)
-        if: steps.exists.outputs.playback != 'true'
+        if: github.workflow != 'Build PSP package' && steps.exists.outputs.playback != 'true'
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -104,6 +104,7 @@ jobs:
       # credentials, i.e. if the package was made public. A private package answers an
       # anonymous request with 401/403/404, which is the expected result.
       - name: Check the playback image is private
+        if: github.workflow != 'Build PSP package'
         run: |
           name="${GITHUB_REPOSITORY_OWNER,,}/wilimini-ci-playback"
           tag="${{ steps.ref.outputs.playback }}"; tag="${tag##*:}"
