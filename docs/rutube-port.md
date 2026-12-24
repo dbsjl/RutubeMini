@@ -175,14 +175,15 @@ receive it. This review does not enable playback.
   final byte offset.
 - [x] Wired the strict parser and response validator into the existing PSP
   range transport. The current transport now rejects invalid 206 offsets and
-  accepts a 200 fallback only for the initial request; its existing 416/EOF
-  behavior remains unchanged.
+  accepts a 200 fallback only for the initial request. An HTTP 416 is no longer
+  treated as success by itself; completion still requires the known stream end.
 - [x] Added host tests for valid 206 responses, offset mismatches, initial 200
   fallback, invalid non-zero 200 fallback, malformed ranges, and integer
   overflow. Registered them in the host test script and focused GitHub Actions
   workflow.
-- [ ] Run the host tests in CI and verify the PSP build. The helper is a
+- [x] Focused host tests pass in CI (run #10). The helper is a
   protocol-hardening step, not yet a provider-neutral RuTube source.
+- [ ] Run the complete host test suite and verify the PSP build.
 - [ ] Remove Bilibili-specific request headers/referer from the generic
   transport only as part of an explicit provider-neutral refactor; the
   existing range downloader still sends Bilibili Origin/Referer and must not
@@ -194,3 +195,15 @@ The focused host workflow passed on commit
 range protocol unit test, RuTube search test, and playback metadata test compile
 and pass on Ubuntu. It does not compile the PSP target or validate a live media
 stream.
+
+
+### Follow-up review and fixes
+
+- [x] Fixed the host test script's malformed shell line continuations for the
+  HTTP range test and playback metadata test.
+- [x] Added the RuTube playback metadata test to the full host test script.
+- [x] Expanded pull-request path filters so changes to the PSP range transport
+  and host test script trigger the focused workflow.
+- [x] Tightened HTTP 416 handling: a 416 response alone is not proof of EOF;
+  the transfer must already have reached its known stream length.
+- [ ] Re-run the full host suite and the focused workflow after these fixes.
