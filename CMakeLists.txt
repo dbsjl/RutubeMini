@@ -250,6 +250,7 @@ add_library(wili_client_objects OBJECT
     client/services/auth_service.cpp
     client/services/search_service.cpp
     client/services/rutube_search_service.cpp
+    client/services/rutube_playback_service.cpp
     client/localization.cpp
     "${CMAKE_BINARY_DIR}/generated/localization.generated.cpp"
     client/third_party/qrcodegen/qrcodegen.c
