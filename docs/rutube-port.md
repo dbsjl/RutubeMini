@@ -187,3 +187,10 @@ receive it. This review does not enable playback.
   transport only as part of an explicit provider-neutral refactor; the
   existing range downloader still sends Bilibili Origin/Referer and must not
   be used directly for RuTube.
+
+
+The focused host workflow passed on commit
+`5b1812609b0327da9b70b90f2bac5d2e990512e2` (run #10). This confirms the
+range protocol unit test, RuTube search test, and playback metadata test compile
+and pass on Ubuntu. It does not compile the PSP target or validate a live media
+stream.
