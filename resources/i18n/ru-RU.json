@@ -74,7 +74,7 @@
   "help_comments": "{icon_up_down} выбрать · {icon_cross} развернуть · {icon_left} лайк · {icon_right} ответы · {icon_triangle} меню · {icon_square} комментарий",
   "about_design": "Неофициальный клиент RuTube для PSP",
   "about_reference": "Создан на основе Wiliwili · интерфейс и материалы вдохновлены Wiliwili",
-  "about_font": "github.com/wilimini/RutubeMini",
+  "about_font": "github.com/dbsjl/RutubeMini",
   "about_license": "Лицензии открытого ПО",
   "licenses_title": "Лицензии стороннего открытого ПО",
   "hint_settings": "{icon_up_down} выбрать  {icon_left_right} изменить  {confirm} открыть  {back} назад",
