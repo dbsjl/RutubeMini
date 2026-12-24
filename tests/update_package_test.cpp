@@ -39,16 +39,16 @@ int main(int argc, char** argv) {
     size_t files = 0;
     for (auto& e : es) { if (e.isDir) continue; ++files; assert(extractEntry(z, e, c) == ZipError::Ok); }
     assert(files == 3);
-    assert(c.files["WiliMini/EBOOT.PBP"] == "eboot");
-    assert(c.files["WiliMini/empty"].empty());
-    assert(c.files["WiliMini/big.bin"].size() == 300000 && c.files["WiliMini/big.bin"][299999] == 'x');
+    assert(c.files["RutubeMini/EBOOT.PBP"] == "eboot");
+    assert(c.files["RutubeMini/empty"].empty());
+    assert(c.files["RutubeMini/big.bin"].size() == 300000 && c.files["RutubeMini/big.bin"][299999] == 'x');
 
     // Corrupt a data byte of the stored entry -> CRC error, partial file discarded.
     { Mem bad = z; size_t at = bad.d.find("eboot"); assert(at != std::string::npos); bad.d[at] ^= 1;
       std::vector<ZipEntry> e2; assert(listZip(bad, e2) == ZipError::Ok);
       Collect cc; bool sawBad = false;
       for (auto& e : e2) if (!e.isDir && extractEntry(bad, e, cc) == ZipError::BadCrc) sawBad = true;
-      assert(sawBad && cc.discarded == 1 && !cc.files.count("WiliMini/EBOOT.PBP")); }
+      assert(sawBad && cc.discarded == 1 && !cc.files.count("RutubeMini/EBOOT.PBP")); }
     // Truncation: end-of-central-directory gone, and every prefix is rejected or fails cleanly.
     for (size_t cut : {size_t(0), size_t(10), z.d.size() / 2, z.d.size() - 1}) {
         Mem t; t.d = z.d.substr(0, cut); std::vector<ZipEntry> e3;
