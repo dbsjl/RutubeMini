@@ -106,7 +106,7 @@ struct RootRoute {
     size_t selection = 0, tabSelections[5]{};
     int navigationSelection = 0;
     SearchView searchView = SearchView::Landing;
-    SearchType searchType = SearchType::Video;
+    SearchType searchType = SearchType::Rutube;
     size_t searchLandingSelection = 0;
     std::string query, searchError;
     std::vector<SearchTopic> searchTopics;
