@@ -95,8 +95,8 @@ struct FileWrite : FileSink {
     std::vector<char> ioBuf_;
     FileWrite() : ioBuf_(64u * 1024u) {}
     bool begin(const std::string& path, uint64_t) override {
-        if (path.compare(0, 9, "RutubeMini/") != 0 || path.size() == 9) return false;
-        std::string rel = path.substr(9);
+        if (path.compare(0, 11, "RutubeMini/") != 0 || path.size() == 11) return false;
+        std::string rel = path.substr(11);
         if (!wili_ok(rel)) return false;
         cur = joinRoot(root, "pending/" + rel);
         if (!mkdirs(cur)) return false;
