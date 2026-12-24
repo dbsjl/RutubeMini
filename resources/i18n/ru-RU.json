@@ -35,7 +35,7 @@
   "value_play": "Воспроизвести",
   "value_resume": "Продолжить",
   "value_language_zh": "Упрощённый китайский",
-  "value_language_en": "English",
+  "value_language_en": "Английский",
   "value_language_ru": "Русский",
   "value_log_error": "Только ошибки",
   "value_log_warn": "Предупреждения",
@@ -211,5 +211,5 @@
   "notice_failed_title": "Ошибка обновления",
   "notice_failed_text": "Не удалось установить обновление. Предыдущая версия восстановлена.",
   "notice_log_title": "Журнал обновления (последние строки)",
-  "notice_ok": "{confirm} OK"
+  "notice_ok": "{confirm} Подтвердить"
 }
