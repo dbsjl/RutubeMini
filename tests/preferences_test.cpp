@@ -98,9 +98,9 @@ int main(int argc, char** argv) {
     assert(pspapp::loadPreferences(path, channelRestored) && channelRestored.updateChannel == 0);
     channelValue.updateChannel = 1;
     assert(pspapp::savePreferences(path, channelValue));
-    assert(pspapp::loadPreferences(path, channelRestored) && channelRestored.updateChannel == 0);
-    std::ofstream(path) << R"({"version":1,"dark_theme":false,"body_size":14,"show_covers":true,"slow_repeat":false,"update_channel":"mirror"})";
     assert(pspapp::loadPreferences(path, channelRestored) && channelRestored.updateChannel == 1);
+    std::ofstream(path) << R"({"version":1,"dark_theme":false,"body_size":14,"show_covers":true,"slow_repeat":false,"update_channel":"mirror"})";
+    assert(pspapp::loadPreferences(path, channelRestored) && channelRestored.updateChannel == 0);
     // The home style defaults to Material when unspecified, round-trips, and is validated.
     std::ofstream(path) << R"({"version":1,"dark_theme":false,"body_size":14,"show_covers":true,"slow_repeat":false})";
     assert(pspapp::loadPreferences(path, value) && value.homeStyle == pspapp::HomeStyle::Material && !value.tileHome());
