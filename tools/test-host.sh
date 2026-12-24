@@ -16,7 +16,7 @@ ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann \
 "$out/danmaku-test"
 ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann \
     tests/subtitles_test.cpp client/services/subtitles.cpp -o "$out/subtitles-test"
-${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann -Iclient \\
+${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann -Iclient \
     tests/rutube_search_test.cpp client/services/rutube_search_service.cpp -o "$out/rutube-search-test"
 "$out/rutube-search-test"
 "$out/subtitles-test"
