@@ -16,6 +16,7 @@
 #include "tile_layout.hpp"
 #include "services/auth_service.hpp"
 #include "services/search_service.hpp"
+#include "services/rutube_search_service.hpp"
 #include "services/community_service.hpp"
 #include "services/update_controller.hpp"
 #include <memory>
@@ -400,6 +401,7 @@ private:
     BilibiliApi api_;
     CommunityService communityService_{api_};
     SearchService searchService_{api_};
+    RutubeSearchService rutubeSearchService_;
     SessionStore sessions_{"session.json"};
     AuthService authService_{api_, sessions_};
     AuthView authView_, stagedAuth_;
