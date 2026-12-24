@@ -7,7 +7,7 @@ mkdir -p "$out"
 ${CC:-cc} -std=c11 -Wall -Wextra -Werror -Iplatform/include tests/loader_profile_test.c -o "$out/loader-profile-test"
 "$out/loader-profile-test"
 python3 scripts/generate-localization.py --zh-hans resources/i18n/zh-Hans.json \
-    --en-us resources/i18n/en-US.json --output-dir "$out/generated"
+    --en-us resources/i18n/en-US.json --ru-ru resources/i18n/ru-RU.json --output-dir "$out/generated"
 for frames in 2 8; do
     ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Iclient -I"$out/generated" -Ithird_party/nlohmann \
         "-DBILI_DEFAULT_BUFFER_FRAMES=$frames" tests/preferences_test.cpp \
