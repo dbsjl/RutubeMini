@@ -20,7 +20,7 @@ int main() {
         requested = url;
         assert(op == ErrorOperation::Search);
         HttpResponse response;
-        response.body = R"({"results":[{"id":"video-42","title":"Demo &amp; test","author":{"name":"Creator"},"thumbnail_url":"//img.example/a.jpg","duration":"2:05","views":321}],"has_next":true})";
+        response.body = R"({"results":[{"id":"95ef778b7813674fab9f6dc9e43cc1fb","title":"Demo &amp; test","author":{"name":"Creator"},"thumbnail_url":"//img.example/a.jpg","duration":"2:05","views":321}],"has_next":true})";
         return response;
     });
     RutubeSearchService service(http);
@@ -30,7 +30,7 @@ int main() {
     assert(requested.find("page=1") != std::string::npos);
     assert(result.value.videos.size() == 1);
     const auto &video = result.value.videos.front();
-    assert(video.id == "video-42");
+    assert(video.id == "95ef778b7813674fab9f6dc9e43cc1fb");
     assert(video.title == "Demo &amp; test");
     assert(video.author == "Creator");
     assert(video.thumbnail == "https://img.example/a.jpg");
