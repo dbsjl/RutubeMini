@@ -332,7 +332,7 @@ private:
     std::string completedCoverKey_;
     bool coverActive_ = false, coverDirty_ = true, coverEnabled_ = false;
     SearchView coverSearchView_ = SearchView::Landing;
-    SearchType coverSearchType_ = SearchType::Video;
+    SearchType coverSearchType_ = SearchType::Rutube;
     bool coverSucceeded_ = false;
     Screen coverScreen_ = Screen::Home;
     Tab coverTab_ = Tab::Recommend;
@@ -349,7 +349,7 @@ private:
     bool prefetch_ = false, prefetchPromoted_ = false;
     int pfPage_ = 1;
     std::string pfQuery_;
-    SearchType pfSearchType_ = SearchType::Video;
+    SearchType pfSearchType_ = SearchType::Rutube;
     uint64_t pfGeneration_ = 0;
     BrowseRequest pfBrowse_;
     uint64_t prefetchRetryAt_ = 0;
@@ -451,7 +451,7 @@ private:
     enum class PendingAction { None, Comments, MoreComments };
     PendingAction pendingAction_ = PendingAction::None;
     std::string jobQuery_;
-    SearchType jobSearchType_ = SearchType::Video;
+    SearchType jobSearchType_ = SearchType::Rutube;
     VideoCard jobCard_{};
     int jobResult_ = -1;
     std::string jobError_;
