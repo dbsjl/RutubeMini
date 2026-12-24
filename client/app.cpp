@@ -1121,7 +1121,7 @@ void App::switchSearchType(int direction) {
     if (busy() || root().tab != Tab::Search || root().searchView != SearchView::Results || root().query.empty())
         return;
     const int cur = static_cast<int>(root().searchType);
-    const int next = (cur + 3 + (direction > 0 ? 1 : -1)) % 3;
+    const int next = (cur + 4 + (direction > 0 ? 1 : -1)) % 4;
     if (next == cur) return;
     root().searchType = static_cast<SearchType>(next);
     search_.clear();
@@ -1516,6 +1516,10 @@ void App::loadNextPage() {
 }
 
 void App::startDetail(const VideoCard& card) {
+    if (card.provider == VideoProvider::Rutube) {
+        status_ = "RuTube: просмотр пока не поддерживается";
+        return;
+    }
     jobCard_ = card;
     auto &page = navigation_.push<DetailRoute>();
     page.detail.card = card;
@@ -1527,6 +1531,10 @@ void App::startComments() {
 }
 
 void App::startPlay(const VideoCard& card) {
+    if (card.provider == VideoProvider::Rutube) {
+        status_ = "RuTube: воспроизведение пока не поддерживается";
+        return;
+    }
     jobCard_ = card;
     startJob(Job::Play);
 }
@@ -1865,11 +1873,12 @@ void App::commitHomeFeed(std::vector<VideoCard>& feed, SlidingWindow& window,
         std::vector<VideoCard> prepended;
         prepended.reserve(stagedCards_.size());
         for (auto& card : stagedCards_) {
-            if (card.bvid.empty()) continue;
+            const std::string identity = videoIdentity(card);
+            if (identity.empty()) continue;
             const bool dupExisting = std::any_of(feed.begin(), feed.end(),
-                [&card](const VideoCard& old) { return old.bvid == card.bvid; });
+                [&identity](const VideoCard& old) { return videoIdentity(old) == identity; });
             const bool dupNew = std::any_of(prepended.begin(), prepended.end(),
-                [&card](const VideoCard& old) { return old.bvid == card.bvid; });
+                [&identity](const VideoCard& old) { return videoIdentity(old) == identity; });
             if (!dupExisting && !dupNew) prepended.push_back(std::move(card));
         }
         const size_t inserted = prepended.size();
@@ -2459,17 +2468,39 @@ void App::runJob() {
         const std::string query = prefetch_ ? pfQuery_ : jobQuery_;
         const SearchType type = prefetch_ ? pfSearchType_ : jobSearchType_;
         const uint64_t generation = prefetch_ ? pfGeneration_ : jobSearchGeneration_;
-        auto result = searchService_.search(
-            {query, static_cast<unsigned>(page), generation, type});
-        if (!result) {
-            jobTypedError_ = result.error;
-            jobResult_ = -1;
-            return;
+        if (type == SearchType::Rutube) {
+            auto result = rutubeSearchService_.search({query, static_cast<unsigned>(page)});
+            if (!result) {
+                jobTypedError_ = result.error;
+                jobResult_ = -1;
+                return;
+            }
+            stagedSearchGeneration_ = generation;
+            stagedHasMore_ = result.value.hasMore;
+            for (const auto &video : result.value.videos) {
+                VideoCard card;
+                card.provider = VideoProvider::Rutube;
+                card.providerId = video.id;
+                card.title = video.title;
+                card.author = video.author;
+                card.picture = video.thumbnail;
+                card.duration = video.durationSeconds;
+                card.views = video.views;
+                stagedCards_.push_back(std::move(card));
+            }
+        } else {
+            auto result = searchService_.search(
+                {query, static_cast<unsigned>(page), generation, type});
+            if (!result) {
+                jobTypedError_ = result.error;
+                jobResult_ = -1;
+                return;
+            }
+            stagedSearchGeneration_ = result.value.request.generation;
+            stagedHasMore_ = result.value.hasMore;
+            for (const auto &video : result.value.videos)
+                stagedCards_.push_back(fromSearch(video));
         }
-        stagedSearchGeneration_ = result.value.request.generation;
-        stagedHasMore_ = result.value.hasMore;
-        for (const auto &video : result.value.videos)
-            stagedCards_.push_back(fromSearch(video));
         jobResult_ = transfer_cancel ? -1 : 0;
     } else if (job_ == Job::Detail) {
         ApiParams params;
