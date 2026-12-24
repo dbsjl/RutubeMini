@@ -170,7 +170,7 @@ int prepareRutubePlayback(const std::string& videoId, BiliPlayback& playback,
     }
     if (!selected) {
         error = "RuTube не предоставил совместимый MP4-поток";
-        if (typedError) *typedError = {ErrorDomain::Playback, ErrorKind::Unsupported,
+        if (typedError) *typedError = {ErrorDomain::Playback, ErrorKind::Unknown,
             ErrorOperation::PreparePlayback, -1, 0, "rutube_progressive_mp4_unavailable"};
         return -1;
     }
