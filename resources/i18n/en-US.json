@@ -36,6 +36,7 @@
   "value_resume": "Resume",
   "value_language_zh": "Simplified Chinese",
   "value_language_en": "English",
+  "value_language_ru": "Russian",
   "value_log_error": "Errors only",
   "value_log_warn": "Warnings",
   "value_log_info": "Normal",
