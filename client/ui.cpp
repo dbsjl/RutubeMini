@@ -4410,7 +4410,8 @@ void drawUtility(const pspapp::App& app) {
             pspapp::formatText(pspapp::TextId::value_confirm, locale,
                 {{"button", preferences.confirmButton()}}),
             pspapp::text(locale == pspapp::Locale::ZhHans ? pspapp::TextId::value_language_zh
-                                                          : pspapp::TextId::value_language_en, locale),
+                         : locale == pspapp::Locale::EnUs ? pspapp::TextId::value_language_en
+                                                         : pspapp::TextId::value_language_ru, locale),
             pspapp::text(preferences.inputMethod == pspapp::InputMethod::Pinyin ? pspapp::TextId::value_input_pinyin
                                                                                 : pspapp::TextId::value_input_system, locale),
             preferences.logLevel == pspapp::LogVerbosity::Error ? "ERROR"
