@@ -12,7 +12,7 @@ sh tools/test-logging.sh
 sh tools/test-me-bridge.sh
 python3 tools/test-http-transport.py
 ${CC:-cc} -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \\
-    tests/http_range_protocol_test.c -o "$out/http-range-protocol-test"
+${CC:-cc} -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
 "$out/http-range-protocol-test"
 ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann \
     tests/danmaku_test.cpp client/services/danmaku.cpp -o "$out/danmaku-test"
@@ -22,7 +22,7 @@ ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann \
 ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann -Iclient \
     tests/rutube_search_test.cpp client/services/rutube_search_service.cpp -o "$out/rutube-search-test"
 ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror \\
-    -Ithird_party/nlohmann -Iclient tests/rutube_playback_test.cpp \\
+    -Ithird_party/nlohmann -Iclient tests/rutube_playback_test.cpp \
     client/services/rutube_playback_service.cpp -o "$out/rutube-playback-test"
 "$out/rutube-playback-test"
 "$out/rutube-search-test"
