@@ -5,7 +5,7 @@
 #include <string>
 
 namespace pspapp {
-enum class Locale : std::uint8_t { ZhHans, EnUs };
+enum class Locale : std::uint8_t { ZhHans, EnUs, RuRu };
 enum class ControllerButton : std::uint8_t { Cross, Circle };
 } // namespace pspapp
 
