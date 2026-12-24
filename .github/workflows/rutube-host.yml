@@ -7,6 +7,9 @@ on:
       - "client/services/rutube_search_service.*"
       - "client/services/rutube_playback_service.*"
       - "tests/rutube_playback_test.cpp"
+      - "client/services/http_range_protocol.h"
+      - "tests/http_range_protocol_test.c"
+      - "tools/test-host.sh"
       - "client/services/search_service.hpp"
       - "client/app.cpp"
       - "client/app.hpp"
@@ -14,6 +17,8 @@ on:
       - "client/ui.cpp"
       - "tests/rutube_search_test.cpp"
       - "tests/rutube_playback_test.cpp"
+      - "client/services/http_range_protocol.h"
+      - "tests/http_range_protocol_test.c"
       - ".github/workflows/rutube-host.yml"
   pull_request:
     branches: [main]
@@ -32,6 +37,11 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Compile and run HTTP range protocol test
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+            tests/http_range_protocol_test.c -o http-range-protocol-test
+          ./http-range-protocol-test
       - name: Compile RuTube search test
         run: |
           c++ -std=c++17 -Wall -Wextra -Werror \
