@@ -11,6 +11,14 @@
 namespace pspapp {
 namespace {
 
+bool validVideoId(const std::string &id) {
+    if (id.size() != 32) return false;
+    for (unsigned char c : id) {
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+    }
+    return true;
+}
+
 std::string encodeQuery(const std::string &value) {
     static constexpr char hex[] = "0123456789ABCDEF";
     std::string out;
@@ -173,7 +181,7 @@ Result<RutubeSearchPage> RutubeSearchService::search(const RutubeSearchRequest &
             video.thumbnail = stringField(item, {"thumbnail_url", "thumbnail", "picture", "cover"});
             video.durationSeconds = durationField(item);
             video.views = unsignedField(item, {"views", "hits", "view_count"});
-            if (video.id.empty() || video.title.empty()) continue;
+            if (!validVideoId(video.id) || video.title.empty()) continue;
             if (video.thumbnail.rfind("//", 0) == 0)
                 video.thumbnail = "https:" + video.thumbnail;
             page.videos.push_back(std::move(video));
