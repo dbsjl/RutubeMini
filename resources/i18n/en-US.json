@@ -74,7 +74,7 @@
   "help_comments": "{icon_up_down} Select · {icon_cross} Expand · {icon_left} Like · {icon_right} Replies · {icon_triangle} Menu · {icon_square} Comment",
   "about_design": "Third-party RuTube client for PSP (search integration in progress)",
   "about_reference": "Inspired by Wiliwili · UI and assets referenced from Wiliwili",
-  "about_font": "github.com/wilimini/RutubeMini",
+  "about_font": "github.com/dbsjl/RutubeMini",
   "about_license": "Open source licenses",
   "licenses_title": "Third-party open source licenses",
   "hint_settings": "{icon_up_down} Select  {icon_left_right} Adjust  {confirm} Open  {back} Back",
