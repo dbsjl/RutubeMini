@@ -18,6 +18,18 @@ int main(int argc, char** argv) {
     assert(value.playbackBufferFrames == defaultFrames && value.darkTheme && value.bodySize == 16);
     // Files saved before the ME backend setting existed use the Custom Core default.
     assert(value.meBackend == pspapp::MeBackend::CustomCore);
+    assert(value.locale == pspapp::Locale::RuRu);
+    for (auto locale : {pspapp::Locale::ZhHans, pspapp::Locale::EnUs, pspapp::Locale::RuRu}) {
+        value.locale = locale;
+        assert(pspapp::savePreferences(path, value));
+        pspapp::Preferences localeRestored;
+        assert(pspapp::loadPreferences(path, localeRestored) && localeRestored.locale == locale);
+    }
+    value.locale = pspapp::Locale::RuRu;
+    assert(pspapp::stepSettingPreference(value, pspapp::SettingItem::Language, 1) &&
+           value.locale == pspapp::Locale::ZhHans);
+    assert(pspapp::stepSettingPreference(value, pspapp::SettingItem::Language, -1) &&
+           value.locale == pspapp::Locale::RuRu);
     for (auto backend : {pspapp::MeBackend::Mist, pspapp::MeBackend::CustomCore}) {
         value.meBackend = backend;
         assert(pspapp::savePreferences(path, value));
