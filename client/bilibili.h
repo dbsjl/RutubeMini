@@ -32,6 +32,7 @@ typedef struct {
     const char *url;
     const char *backups[BILI_MEDIA_URLS - 1];
     int backup_count;
+    const char *referer; /* Optional media-host referer; defaults to Bilibili. */
 } BiliMediaUrl;
 typedef struct {
     int streaming;
@@ -53,6 +54,7 @@ int bili_live_finish(BiliLiveStream *stream);
 void bili_set_video_range_cache(unsigned bytes);
 int bili_prepare_range_playback(const BiliVideo *video, const BiliMediaUrl *video_url,
                                 const BiliMediaUrl *audio_url, BiliPlayback *out);
+int bili_prepare_single_range_playback(const BiliMediaUrl *media_url, BiliPlayback *out);
 int bili_prepare_audio_playback(const BiliMediaUrl *audio_url, BiliPlayback *out);
 const PspVideoSource *bili_playback_source(const BiliPlayback *playback);
 const PspVideoSource *bili_playback_audio_source(const BiliPlayback *playback);
