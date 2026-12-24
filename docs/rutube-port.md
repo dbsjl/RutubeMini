@@ -136,3 +136,32 @@ RuTube playback support, PSP package, or physical-device result is claimed.
 - [RuTube Player JS API (archived upstream documentation)](https://github.com/rutube/RutubePlayerJSAPI)
 - [yt-dlp RuTube extractor](https://github.com/yt-dlp/yt-dlp/blob/master/yt_dlp/extractor/rutube.py)
 - [PSP decoder contract and supported media formats](../decoder/README.md)
+
+
+### Existing PSP range transport review
+
+A review of `client/bilibili.c` confirms that the repository already has a
+bounded random-access HTTP source (`BiliRangeStream`). It uses a fixed-size
+ring buffer, a dedicated PSP worker thread, cancellation/power-generation
+checks, response-header parsing, and resume requests. This is useful
+infrastructure, but it is not currently a safe RuTube adapter:
+
+- Its HTTP request headers and referer are hard-coded to Bilibili
+  (`Origin: https://www.bilibili.com` and the Bilibili referer).
+- Its public playback entry point takes a `BiliVideo` plus separate video and
+  audio `BiliMediaUrl` values, and hands off two independent sources.
+- The current RuTube resolver classifies candidate URLs, but does not establish
+  that a candidate is a progressive MP4, that it contains compatible H.264/AAC
+  tracks, or that the CDN honors byte-range reads after redirects.
+- The range response parser currently stores total size and offsets in
+  32-bit unsigned fields; that assumption should be revisited before treating
+  it as a general media transport.
+
+Therefore the existing range code must not be called with fabricated
+`BiliVideo` values or RuTube URLs as a shortcut. The next implementation step
+is to extract a provider-neutral range source with explicit request-origin /
+referer policy and 64-bit range metadata, then test it independently with
+synthetic 206, 200-at-zero, malformed `Content-Range`, 416, redirect, and
+cancellation cases. Only after a real public RuTube candidate has been
+independently verified as seekable and codec-compatible should the PSP player
+receive it. This review does not enable playback.
