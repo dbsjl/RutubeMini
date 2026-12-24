@@ -207,3 +207,13 @@ stream.
 - [x] Tightened HTTP 416 handling: a 416 response alone is not proof of EOF;
   the transfer must already have reached its known stream length.
 - [ ] Re-run the full host suite and the focused workflow after these fixes.
+
+
+### Search identity validation
+
+The public RuTube video API examples use 32-character hexadecimal video IDs.
+The search adapter now validates this identifier shape before exposing a result,
+matching the playback-options resolver's accepted ID format. The search test
+fixture now uses a valid 32-character ID and includes a malformed ID that must
+be discarded. This prevents results that can never be resolved by the current
+playback metadata service from appearing as selectable RuTube videos.
