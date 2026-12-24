@@ -1,0 +1,33 @@
+name: RuTube search host test
+
+on:
+  push:
+    branches: [feature/rutube-provider]
+    paths:
+      - "client/services/rutube_search_service.*"
+      - "tests/rutube_search_test.cpp"
+      - ".github/workflows/rutube-host.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "client/services/rutube_search_service.*"
+      - "tests/rutube_search_test.cpp"
+      - ".github/workflows/rutube-host.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  rutube-search:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile RuTube search test
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror \
+            -Ithird_party/nlohmann -Iclient \
+            tests/rutube_search_test.cpp \
+            client/services/rutube_search_service.cpp \
+            -o rutube-search-test
+      - name: Run RuTube search test
+        run: ./rutube-search-test
