@@ -73,8 +73,20 @@ cannot safely be treated as a Bilibili `bvid`.
 - Report emulator and physical-device results separately. A successful compile
   is not proof of working RuTube playback.
 
-## First implementation target
+## Implementation status (feature/rutube-provider)
 
-The first code change should be the provider-neutral video model plus a
-read-only RuTube search adapter. Playback should remain disabled until the
-media resolver and PSP format compatibility have been verified.
+- [x] Added `RutubeVideo`, `RutubeSearchRequest`, and `RutubeSearchPage` as
+  provider-neutral search data types.
+- [x] Added `RutubeSearchService` using the existing `HttpClient`, with bounded
+  pagination, URL encoding, spill-file JSON parsing, and defensive field checks.
+- [x] Added a host-side parser test and registered it in `tools/test-host.sh`.
+- [x] Registered the adapter source in the client CMake target.
+- [ ] Connect the adapter to the search UI and replace Bilibili-specific card
+  identity/navigation with an explicit provider-aware route.
+- [ ] Add detail lookup and validate real response fixtures from RuTube.
+- [ ] Implement and validate a seekable MP4 playback resolver for PSP.
+
+The adapter is intentionally not wired into the visible search screen yet.
+Its endpoint is undocumented and the returned schema must be verified against
+live responses before enabling it. Playback remains disabled for RuTube until
+the media resolver and PSP format compatibility have been verified.
