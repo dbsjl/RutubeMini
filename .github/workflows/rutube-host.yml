@@ -1,16 +1,19 @@
-name: RuTube search host test
+name: RuTube host tests
 
 on:
   push:
     branches: [feature/rutube-provider]
     paths:
       - "client/services/rutube_search_service.*"
+      - "client/services/rutube_playback_service.*"
+      - "tests/rutube_playback_test.cpp"
       - "client/services/search_service.hpp"
       - "client/app.cpp"
       - "client/app.hpp"
       - "client/navigation.hpp"
       - "client/ui.cpp"
       - "tests/rutube_search_test.cpp"
+      - "tests/rutube_playback_test.cpp"
       - ".github/workflows/rutube-host.yml"
   pull_request:
     branches: [main]
@@ -36,3 +39,12 @@ jobs:
             -o rutube-search-test
       - name: Run RuTube search test
         run: ./rutube-search-test
+      - name: Compile RuTube playback metadata test
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror \\
+            -Ithird_party/nlohmann -Iclient \\
+            tests/rutube_playback_test.cpp \\
+            client/services/rutube_playback_service.cpp \\
+            -o rutube-playback-test
+      - name: Run RuTube playback metadata test
+        run: ./rutube-playback-test
