@@ -4,7 +4,7 @@
 
 | Milestone | State |
 | --- | --- |
-| 1. Release workflow publishes `WiliMini-<tag>.zip` + `SHA256SUMS` | done (`.github/workflows/build.yml`) |
+| 1. Release workflow publishes `RutubeMini-<tag>.zip` + `SHA256SUMS` | done (`.github/workflows/build.yml`) |
 | 2. Platform-independent core | done, host-tested: `update_core.*` (versions, release JSON, swap planning), `update_package.*` (SHA-256, streaming zip, Range resume rules) |
 | 3. Network and download | logic done and host-tested with a fake transport (`update_install.*`: check against the chosen source, resumable download, SHA-256 verify, staging into `pending/`). The libcurl transport (`update_curl.*`) is written but only syntax-checked against a stub header |
 | 4. Loader journaled swap + rollback | done and host-tested with power loss injected at every file operation (`platform/src/wili_update_swap.c`, 144 crash points); wired into `client/bootstrap.c`, committed from `client/main.cpp` after the UI is up. **Never compiled for PSP, never run on a device** |
@@ -32,7 +32,7 @@ transport test) or `sh tools/test-update-package.sh` for the updater alone.
    in `settings.json` as `update_channel`). Existing saved selections are preserved.
    There is no automatic fallback: if a source is unreachable the page says so and
    the user can switch. Prereleases, drafts and downgrades are ignored.
-2. Download `WiliMini-<tag>.zip` to `.part` with Range resume; verify SHA-256
+2. Download `RutubeMini-<tag>.zip` to `.part` with Range resume; verify SHA-256
    (API digest or `SHA256SUMS`); delete on mismatch.
 3. Stage: verify again, extract to `<root>/pending/`, write `pending/MANIFEST` last.
    Packages without `EBOOT.PBP` and `wili_mini.prx`, or containing `settings.json`,
@@ -49,8 +49,8 @@ version, signing stays milestone 7.
 
 ## Release assets
 
-A `v*` tag publishes `WiliMini-<tag>.zip`, `WiliMini-<tag>.zip.sha256` and
-`SHA256SUMS`. The updater looks for the asset named exactly `WiliMini-<tag>.zip`
+A `v*` tag publishes `RutubeMini-<tag>.zip`, `RutubeMini-<tag>.zip.sha256` and
+`SHA256SUMS`. The updater looks for the asset named exactly `RutubeMini-<tag>.zip`
 and verifies it against the API `digest` field or the `SHA256SUMS` entry.
 `parseRelease` rejects drafts, prereleases, non-HTTPS asset URLs and releases
 with nothing to verify against. The same payload shape is used by GitHub and
@@ -70,7 +70,7 @@ One-time setup:
 1. Create an empty repository on Codeberg (no README/licence commit).
 2. Create a Codeberg access token with `write:repository`.
 3. In the GitHub repository settings add the variable `CODEBERG_REPO`
-   (for example `wilimini/WiliMini`) and the secret `CODEBERG_TOKEN`.
+   (for example `dbsjl/RutubeMini`) and the secret `CODEBERG_TOKEN`.
 
 Without both, the workflow skips with a notice. The workflow is untested
 against a live Codeberg repository; run it once via *Actions → Run workflow*
