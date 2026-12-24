@@ -32,7 +32,7 @@ int main() {
     assert(result.value.candidates[1].kind == RutubeMediaKind::Hls);
     assert(result.value.candidates[2].kind == RutubeMediaKind::Unknown);
 
-    auto invalid = RutubePlaybackService(http).resolve("not-a-rutube-id");
+    auto invalid = RutubePlaybackService(http).resolve("0123456789abcdef0123456789abcdeg");
     assert(!invalid);
 
     HttpClient blocked([](const std::string &, ErrorOperation) {
