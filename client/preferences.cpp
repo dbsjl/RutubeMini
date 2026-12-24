@@ -108,7 +108,8 @@ bool stepSettingPreference(Preferences& preferences, SettingItem item, int direc
             preferences.confirmWithCircle = !preferences.confirmWithCircle;
             return true;
         case SettingItem::Language:
-            preferences.locale = preferences.locale == Locale::ZhHans ? Locale::EnUs : Locale::ZhHans;
+            static constexpr Locale kLocales[] = {Locale::ZhHans, Locale::EnUs, Locale::RuRu};
+            preferences.locale = cycleOption(kLocales, preferences.locale, direction);
             return true;
         default:
             return false;
@@ -164,6 +165,7 @@ bool loadPreferences(const char* path, Preferences& preferences) {
         const std::string locale = root.value("locale", std::string("zh-Hans"));
         if (locale == "zh-Hans") loaded.locale = Locale::ZhHans;
         else if (locale == "en-US") loaded.locale = Locale::EnUs;
+        else if (locale == "ru-RU") loaded.locale = Locale::RuRu;
         else return false;
         const std::string logLevel = root.value("log_level", std::string("info"));
         if (logLevel == "error") loaded.logLevel = LogVerbosity::Error;
@@ -228,7 +230,8 @@ bool savePreferences(const char* path, const Preferences& preferences) {
     if (preferences.bodySize != 14 && preferences.bodySize != 16) return false;
     if (preferences.playbackBufferFrames != 2 && preferences.playbackBufferFrames != 4 &&
         preferences.playbackBufferFrames != 8 && preferences.playbackBufferFrames != 16) return false;
-    if (preferences.locale != Locale::ZhHans && preferences.locale != Locale::EnUs) return false;
+    if (preferences.locale != Locale::ZhHans && preferences.locale != Locale::EnUs &&
+        preferences.locale != Locale::RuRu) return false;
     if (!validLogChannels(preferences.logChannels)) return false;
     const std::string text = nlohmann::json({{"version", 1},
         {"dark_theme", preferences.darkTheme}, {"body_size", preferences.bodySize},
