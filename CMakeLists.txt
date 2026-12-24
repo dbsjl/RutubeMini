@@ -449,10 +449,9 @@ add_custom_command(TARGET bootstrap POST_BUILD
 set(LOADER_PARAM_SFO "${CMAKE_BINARY_DIR}/loader/PARAM.SFO")
 set(LOADER_EBOOT_PBP "${CMAKE_BINARY_DIR}/loader/EBOOT.PBP")
 set(ICON0_PNG "${CMAKE_BINARY_DIR}/RutubeMini_ICON0.png")
-find_program(RSVG_CONVERT_EXECUTABLE rsvg-convert REQUIRED)
 add_custom_command(OUTPUT "${ICON0_PNG}"
-    COMMAND "${RSVG_CONVERT_EXECUTABLE}" -w 144 -h 80 -o "${ICON0_PNG}" "${ROOT}/assets/rutubemini-icon.svg"
-    DEPENDS "${ROOT}/assets/rutubemini-icon.svg"
+    COMMAND "${Python3_EXECUTABLE}" "${ROOT}/scripts/generate-rutubemini-icon.py" --output "${ICON0_PNG}"
+    DEPENDS "${ROOT}/scripts/generate-rutubemini-icon.py"
     COMMENT "Rendering RutubeMini PSP icon")
 set(PIC1_PNG "${ROOT}/assets/PIC1.png")
 add_custom_command(OUTPUT "${LOADER_EBOOT_PBP}"
