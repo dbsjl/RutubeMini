@@ -24,8 +24,6 @@ enum class SearchView { Landing, History, Results };
 enum class VideoProvider { Bilibili, Rutube };
 
 struct VideoCard {
-    VideoProvider provider = VideoProvider::Bilibili;
-    std::string providerId;
     std::string bvid;
     std::string title;
     std::string author;
@@ -37,6 +35,8 @@ struct VideoCard {
     uint64_t views = 0;
     int duration = 0;
     int64_t startMs = 0;
+    VideoProvider provider = VideoProvider::Bilibili;
+    std::string providerId;
 };
 
 struct VideoPart {
