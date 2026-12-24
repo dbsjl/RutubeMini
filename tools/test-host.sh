@@ -11,6 +11,9 @@ sh tools/test-memory-profiles.sh
 sh tools/test-logging.sh
 sh tools/test-me-bridge.sh
 python3 tools/test-http-transport.py
+${CC:-cc} -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \\
+    tests/http_range_protocol_test.c -o "$out/http-range-protocol-test"
+"$out/http-range-protocol-test"
 ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann \
     tests/danmaku_test.cpp client/services/danmaku.cpp -o "$out/danmaku-test"
 "$out/danmaku-test"
