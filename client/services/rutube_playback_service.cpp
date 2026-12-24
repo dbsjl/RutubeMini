@@ -10,7 +10,7 @@ namespace {
 bool validId(const std::string &id) {
     if (id.size() != 32) return false;
     for (unsigned char c : id) {
-        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'z'))) return false;
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
     }
     return true;
 }
