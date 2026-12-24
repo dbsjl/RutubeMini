@@ -21,7 +21,11 @@ enum class Screen { Home, Detail, Comments, Mine, Login, Settings, About, Licens
 enum class FocusArea { Content, Navigation, Categories };
 enum class SearchView { Landing, History, Results };
 
+enum class VideoProvider { Bilibili, Rutube };
+
 struct VideoCard {
+    VideoProvider provider = VideoProvider::Bilibili;
+    std::string providerId;
     std::string bvid;
     std::string title;
     std::string author;
