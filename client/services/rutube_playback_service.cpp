@@ -1,9 +1,12 @@
 #include "rutube_playback_service.hpp"
+#include "rutube_hls.hpp"
 
 #include <cstdio>
 #include <stdexcept>
 #include <cctype>
 #include <algorithm>
+#include <fstream>
+#include <iterator>
 #include <nlohmann/json.hpp>
 #if defined(__PSP__)
 #include <wili_log.h>
@@ -150,6 +153,70 @@ Result<RutubePlaybackOptions> RutubePlaybackService::resolve(const std::string &
         return Result<RutubePlaybackOptions>::failure(
             {ErrorDomain::Api, ErrorKind::InvalidResponse, ErrorOperation::PreparePlayback});
     }
+}
+
+
+Result<std::vector<std::string>> RutubePlaybackService::resolveHls(
+    const RutubeMediaCandidate &candidate) {
+    const auto invalid = [] {
+        return Result<std::vector<std::string>>::failure(
+            {ErrorDomain::Playback, ErrorKind::InvalidResponse,
+             ErrorOperation::PreparePlayback, 0, 0, "rutube_hls_playlist_invalid"});
+    };
+    if (candidate.kind != RutubeMediaKind::Hls ||
+        candidate.url.rfind("https://", 0) != 0) return invalid();
+
+    const auto fetchPlaylist = [&](const std::string &url,
+                                   RutubeHlsPlaylist &playlist) -> AppError {
+        auto response = http_.get(url, ErrorOperation::PreparePlayback, false);
+        if (!response) return response.error;
+        std::string body;
+        if (response.value.spilled()) {
+            if (response.value.bodyBytes == 0 || response.value.bodyBytes > 1024 * 1024)
+                return {ErrorDomain::Playback, ErrorKind::InvalidResponse,
+                        ErrorOperation::PreparePlayback, 0, 0, "rutube_hls_playlist_size"};
+            std::ifstream file(response.value.bodyPath, std::ios::binary);
+            if (!file) return {ErrorDomain::Network, ErrorKind::IoFailure,
+                               ErrorOperation::PreparePlayback, 0, 0, "rutube_hls_playlist_read"};
+            body.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+        } else {
+            body = response.value.body;
+        }
+        std::string parseError;
+        if (!parseRutubeHlsPlaylist(url, body, playlist, &parseError))
+            return {ErrorDomain::Playback, ErrorKind::InvalidResponse,
+                    ErrorOperation::PreparePlayback, 0, 0, parseError};
+        return {};
+    };
+
+    RutubeHlsPlaylist playlist;
+    AppError fetchError = fetchPlaylist(candidate.url, playlist);
+    if (fetchError) return Result<std::vector<std::string>>::failure(fetchError);
+
+    if (playlist.master) {
+        const RutubeHlsVariant *selected = nullptr;
+        for (const auto &variant : playlist.variants) {
+            if (!selected) { selected = &variant; continue; }
+            const bool variantWithin = variant.height > 0 && variant.height <= 480;
+            const bool selectedWithin = selected->height > 0 && selected->height <= 480;
+            if (variantWithin != selectedWithin) {
+                if (variantWithin) selected = &variant;
+            } else if (variant.height > 0 && selected->height > 0) {
+                if ((variantWithin && variant.height > selected->height) ||
+                    (!variantWithin && variant.height < selected->height)) selected = &variant;
+            } else if (variant.bandwidth && (!selected->bandwidth ||
+                       variant.bandwidth < selected->bandwidth)) {
+                selected = &variant;
+            }
+        }
+        if (!selected) return invalid();
+        fetchError = fetchPlaylist(selected->url, playlist);
+        if (fetchError) return Result<std::vector<std::string>>::failure(fetchError);
+    }
+
+    if (playlist.master || !playlist.endList || playlist.segments.empty())
+        return invalid();
+    return {std::move(playlist.segments), {}};
 }
 
 } // namespace pspapp
