@@ -29,16 +29,13 @@ std::string readSettingsText(const char* path, size_t limit) {
 } // namespace
 
 void applyLogPreferences(const Preferences& preferences) {
-    // Set the base level first so a channel override is not reset by it.
-    wili_log_set_files(preferences.saveLogFiles);
-    if (preferences.saveLogFiles) {
-        // Whole-session log, kept as wili.log and wili.log.1 (about 256 KiB each at most).
-        sceIoMkdir("logs", 0777);
-        wili_log_sink_start(WILI_LOG_SINK_SESSION, "logs/wili.log", 0, 256 * 1024);
-    } else {
-        wili_log_sink_stop(WILI_LOG_SINK_SESSION);
-        wili_log_sink_stop(WILI_LOG_SINK_RUN);
-    }
+    // RuTube playback diagnostics must be retrievable without PSPLink or a
+    // manually enabled setting. Keep a bounded rolling log in the package.
+    wili_log_set_files(1);
+    sceIoMkdir("logs", 0777);
+    const int sink = wili_log_sink_start(WILI_LOG_SINK_SESSION,
+                                         "logs/rutube_diag.log", 0, 256 * 1024);
+    if (sink < 0) WLOG_E(WLC_CLIENT, "cannot start diagnostic log sink: %d", sink);
     wili_log_set_all(static_cast<WiliLogLevel>(preferences.logLevel));
     if (!preferences.logChannels.empty()) wili_log_configure(preferences.logChannels.c_str());
     WLOG_I(WLC_CLIENT, "log_level=%s channels=%s files=%s", logVerbosityCode(preferences.logLevel),
