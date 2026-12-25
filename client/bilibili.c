@@ -357,6 +357,7 @@ typedef struct {
     const char *form;
     int spill_on;         /* Dynamic RAM buffer with optional storage spill fallback. */
     BiliHttpSpill spill;
+    const char *referer;  /* Optional provider referer; suppresses Bilibili cookies/origin. */
     int drop_on;          /* Filter data.ugc_season out of the body as it arrives. */
     BiliJsonDrop drop;
     unsigned power_generation;
@@ -509,14 +510,14 @@ static int request(const char *url,Sink *sink) {
     curl_easy_setopt(c,CURLOPT_ERRORBUFFER,detail);
     curl_easy_setopt(c,CURLOPT_NOSIGNAL,1L);
     curl_easy_setopt(c,CURLOPT_USERAGENT,"wiliwili");
-    curl_easy_setopt(c,CURLOPT_REFERER,"https://www.bilibili.com/client");
+    curl_easy_setopt(c,CURLOPT_REFERER,sink->referer ? sink->referer : "https://www.bilibili.com/client");
     struct curl_slist *headers=NULL;
-    headers=curl_slist_append(headers,"Origin: https://www.bilibili.com");
+    if (!sink->referer) headers=curl_slist_append(headers,"Origin: https://www.bilibili.com");
     /* Current anonymous comment replies are capped to three entries when a
      * buvid3 cookie is present. Keep Wiliwili's cookie for other APIs, but let
      * the reply endpoint use its full anonymous result set. */
     const int authenticated=session_cookies[0] && bili_http_credential_host(url);
-    if(authenticated || !strstr(url,"/x/v2/reply/main")){
+    if(!sink->referer && (authenticated || !strstr(url,"/x/v2/reply/main"))){
         char cookie[4200];
         if(authenticated)snprintf(cookie,sizeof(cookie),"Cookie: buvid3=%s; %s",buvid3,session_cookies);
         else snprintf(cookie,sizeof(cookie),"Cookie: buvid3=%s; DedeUserID=0",buvid3);
@@ -590,15 +591,19 @@ static int get_json(const char *url,char **out) {
     char *s=calloc(1,128*1024+1);if(!s)return -1;
     Sink sink={.text=s,.limit=128*1024};int r=request(url,&sink);if(r<0){free(s);return r;}*out=s;return 0;
 }
-static int get_file(const char *url,const char *path,size_t max,unsigned long long expected) {
+static int get_file_ex(const char *url,const char *path,size_t max,unsigned long long expected,
+                         const char *referer,volatile int *cancel) {
     char tmp[256];snprintf(tmp,sizeof(tmp),"%s.part",path);
     FILE *f=fopen(tmp,"wb");if(!f){snprintf(network_error,sizeof(network_error),"Cannot write Memory Stick cache");return -1;}
-    Sink sink={.file=f,.limit=max};int r=request(url,&sink);
+    Sink sink={.file=f,.limit=max,.cancel=cancel,.referer=referer};int r=request(url,&sink);
     if(fclose(f)!=0)r=-1;
     if(expected && sink.used!=expected){snprintf(network_error,sizeof(network_error),"Incomplete MP4 download");r=-1;}
     if(r==0 && rename(tmp,path)!=0)r=-1;
     if(r<0)remove(tmp);
     return r;
+}
+static int get_file(const char *url,const char *path,size_t max,unsigned long long expected) {
+    return get_file_ex(url,path,max,expected,NULL,NULL);
 }
 int bili_http_get_response_spill(const char *url,BiliHttpResponse *out,size_t ram_threshold,
                                  size_t max_spill_bytes,volatile int *cancel) {
@@ -673,6 +678,12 @@ int bili_http_download(const char *url,const char *path,size_t max_bytes) {
     if(!url || !path || !max_bytes)return -1;
     if(network_connect()<0)return -1;
     return get_file(url,path,max_bytes,0);
+}
+int bili_http_download_referer(const char *url,const char *path,size_t max_bytes,
+                               const char *referer,volatile int *cancel) {
+    if(!url || !path || !max_bytes || !referer || !referer[0])return -1;
+    if(network_connect()<0)return -1;
+    return get_file_ex(url,path,max_bytes,0,referer,cancel);
 }
 int bili_http_download_memory(const char *url,unsigned char **out,size_t *out_bytes,size_t max_bytes) {
     if(!url || !out || !out_bytes || max_bytes<64)return -1;
@@ -782,6 +793,17 @@ void bili_set_video_range_cache(unsigned bytes) {
 #define BILI_RANGE_BACK_BYTES (64u * 1024u)
 #endif
 #define BILI_RANGE_THREAD_STACK (128u * 1024u)
+
+struct BiliHlsStream {
+    char **segments;
+    int count, index, failed;
+    FILE *file;
+    char path[128];
+    char referer[256];
+    int64_t offset;
+    volatile int cancelled;
+    PspVideoSource source;
+};
 
 struct BiliRangeStream {
     char label[12];
@@ -1819,6 +1841,96 @@ int bili_prepare_range_playback(const BiliVideo *v, const BiliMediaUrl *video_ur
     return 0;
 }
 
+static int hls_read_at(void *opaque, int64_t offset, void *buffer, int bytes) {
+    BiliHlsStream *stream = opaque;
+    if (!stream || !buffer || bytes < 0 || offset != stream->offset ||
+        stream->cancelled || stream->failed || transfer_cancel) return -1;
+    int copied = 0;
+    while (copied < bytes && stream->index < stream->count) {
+        if (!stream->file) {
+            if (stream->cancelled || transfer_cancel) return copied ? copied : -1;
+            remove(stream->path);
+            if (bili_http_download_referer(stream->segments[stream->index], stream->path,
+                                           16u * 1024u * 1024u, stream->referer,
+                                           &stream->cancelled) < 0) {
+                remove(stream->path);
+                stream->failed = 1;
+                return copied ? copied : -1;
+            }
+            stream->file = fopen(stream->path, "rb");
+            if (!stream->file) {
+                snprintf(network_error, sizeof(network_error), "Cannot open downloaded HLS segment");
+                remove(stream->path);
+                stream->failed = 1;
+                return copied ? copied : -1;
+            }
+        }
+        size_t n = fread((unsigned char *)buffer + copied, 1, (size_t)(bytes - copied), stream->file);
+        if (n) {
+            copied += (int)n;
+            stream->offset += (int64_t)n;
+            continue;
+        }
+        if (ferror(stream->file)) {
+            snprintf(network_error, sizeof(network_error), "Cannot read downloaded HLS segment");
+            stream->failed = 1;
+            return copied ? copied : -1;
+        }
+        fclose(stream->file);
+        stream->file = NULL;
+        remove(stream->path);
+        ++stream->index;
+    }
+    return copied;
+}
+
+static void hls_cancel(void *opaque) {
+    BiliHlsStream *stream = opaque;
+    if (stream) stream->cancelled = 1;
+}
+
+static void hls_destroy(BiliHlsStream *stream) {
+    if (!stream) return;
+    stream->cancelled = 1;
+    if (stream->file) fclose(stream->file);
+    remove(stream->path);
+    for (int i = 0; i < stream->count; ++i) free(stream->segments[i]);
+    free(stream->segments);
+    free(stream);
+}
+
+int bili_prepare_hls_playback(const char *const *segments, int count,
+                              const char *referer, BiliPlayback *out) {
+    if (!segments || count < 1 || count > 4096 || !out || !referer ||
+        !referer[0] || strlen(referer) >= 256) return -1;
+    memset(out, 0, sizeof(*out));
+    if (network_connect() < 0) return -1;
+    network_phase = NET_VIDEO_SOURCE;
+    sceIoMkdir("cache", 0777);
+    BiliHlsStream *stream = calloc(1, sizeof(*stream));
+    if (!stream) return -1;
+    stream->segments = calloc((size_t)count, sizeof(*stream->segments));
+    if (!stream->segments) { free(stream); return -1; }
+    stream->count = count;
+    snprintf(stream->path, sizeof(stream->path), "cache/rutube_hls.ts");
+    snprintf(stream->referer, sizeof(stream->referer), "%s", referer);
+    for (int i = 0; i < count; ++i) {
+        if (!segments[i] || strncmp(segments[i], "https://", 8) != 0 ||
+            strlen(segments[i]) >= 4096) {
+            hls_destroy(stream);
+            return -1;
+        }
+        stream->segments[i] = malloc(strlen(segments[i]) + 1);
+        if (!stream->segments[i]) { hls_destroy(stream); return -1; }
+        strcpy(stream->segments[i], segments[i]);
+    }
+    stream->source = (PspVideoSource){stream, -1, hls_read_at, hls_cancel, NULL, NULL};
+    out->streaming = 1;
+    out->hls = stream;
+    snprintf(out->path, sizeof(out->path), "rutube-hls");
+    return 0;
+}
+
 /* Progressive muxed MP4: a single seekable source carries audio and video. */
 int bili_prepare_single_range_playback(const BiliMediaUrl *media_url, BiliPlayback *out) {
     if (!media_url || !media_url->url || !out) return -1;
@@ -1873,6 +1985,7 @@ int bili_prepare_audio_playback(const BiliMediaUrl *audio_url, BiliPlayback *out
 const PspVideoSource *bili_playback_source(const BiliPlayback *playback) {
     if (!playback || !playback->streaming) return NULL;
     if (playback->live) return bili_live_source(playback->live,0);
+    if (playback->hls) return &playback->hls->source;
     if (playback->video) return &playback->video->source;
     return playback->stream ? &playback->stream->source : NULL;
 }
@@ -1897,6 +2010,7 @@ int bili_playback_http_status(const BiliPlayback *playback) {
 int bili_finish_playback(BiliPlayback *playback) {
     if(!playback) return 0;
     if(playback->live){int result=bili_live_finish(playback->live);playback->live=NULL;playback->streaming=0;return result;}
+    if(playback->hls){hls_destroy(playback->hls);playback->hls=NULL;playback->streaming=0;return 0;}
     if(playback->video || playback->audio) {
         int failed = 0;
         range_finish(playback->video, &failed);

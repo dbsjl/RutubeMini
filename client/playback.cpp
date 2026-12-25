@@ -210,6 +210,22 @@ int prepareRutubePlayback(const std::string& videoId, BiliPlayback& playback,
         lastError = network_error[0] ? network_error : "MP4 candidate rejected";
     }
 
+    for (const auto& candidate : resolved.value.candidates) {
+        if (candidate.kind != RutubeMediaKind::Hls || transfer_cancel) continue;
+        auto segments = service.resolveHls(candidate);
+        if (!segments) {
+            lastError = segments.error.detail.empty() ? "HLS playlist rejected" : segments.error.detail;
+            continue;
+        }
+        std::vector<const char*> segmentUrls;
+        segmentUrls.reserve(segments.value.size());
+        for (const auto& segment : segments.value) segmentUrls.push_back(segment.c_str());
+        if (bili_prepare_hls_playback(segmentUrls.data(), static_cast<int>(segmentUrls.size()),
+                                      "https://rutube.ru/", &playback) == 0)
+            return 0;
+        lastError = network_error[0] ? network_error : "HLS source initialization failed";
+    }
+
     error = transfer_cancel ? "Cancelled" :
         (lastError.empty() ? "Не удалось открыть MP4-поток RuTube" : lastError);
     if (typedError) *typedError = {ErrorDomain::Playback, ErrorKind::Unknown,

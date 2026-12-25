@@ -28,6 +28,7 @@ typedef struct {
 typedef struct BiliStreamCache BiliStreamCache;
 typedef struct BiliRangeStream BiliRangeStream;
 typedef struct BiliLiveStream BiliLiveStream;
+typedef struct BiliHlsStream BiliHlsStream;
 typedef struct {
     const char *url;
     const char *backups[BILI_MEDIA_URLS - 1];
@@ -41,6 +42,7 @@ typedef struct {
     BiliRangeStream *video;
     BiliRangeStream *audio;
     BiliLiveStream *live;
+    BiliHlsStream *hls;
     int quality, quality_count, qualities[3];
 } BiliPlayback;
 int bili_parse_home(const char *text, BiliHome *out);
@@ -55,6 +57,7 @@ void bili_set_video_range_cache(unsigned bytes);
 int bili_prepare_range_playback(const BiliVideo *video, const BiliMediaUrl *video_url,
                                 const BiliMediaUrl *audio_url, BiliPlayback *out);
 int bili_prepare_single_range_playback(const BiliMediaUrl *media_url, BiliPlayback *out);
+int bili_prepare_hls_playback(const char *const *segments, int count, const char *referer, BiliPlayback *out);
 int bili_prepare_audio_playback(const BiliMediaUrl *audio_url, BiliPlayback *out);
 const PspVideoSource *bili_playback_source(const BiliPlayback *playback);
 const PspVideoSource *bili_playback_audio_source(const BiliPlayback *playback);
@@ -119,6 +122,8 @@ int bili_http_post_response(const char *url, const char *form, BiliHttpResponse 
 void bili_http_set_session(const char *cookies);
 int bili_http_get_text(const char *url,char **out,size_t max_bytes);
 int bili_http_download(const char *url,const char *path,size_t max_bytes);
+int bili_http_download_referer(const char *url,const char *path,size_t max_bytes,
+                               const char *referer,volatile int *cancel);
 int bili_http_download_memory(const char *url,unsigned char **out,size_t *out_bytes,size_t max_bytes);
 void bili_http_free(void *memory);
 #ifdef __cplusplus
