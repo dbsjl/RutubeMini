@@ -23,7 +23,7 @@ ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann -Iclient \
     tests/rutube_search_test.cpp client/services/rutube_search_service.cpp -o "$out/rutube-search-test"
 ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann -Iclient \
     tests/rutube_playback_test.cpp \
-    client/services/rutube_playback_service.cpp -o "$out/rutube-playback-test"
+    client/services/rutube_playback_service.cpp client/services/rutube_hls.cpp -o "$out/rutube-playback-test"
 "$out/rutube-playback-test"
 "$out/rutube-search-test"
 "$out/subtitles-test"
