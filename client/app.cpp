@@ -1123,12 +1123,13 @@ void App::search(const std::string& keyword) {
 }
 
 void App::switchSearchType(int direction) {
+    // RutubeMini is a RuTube client: shoulder buttons no longer rotate back
+    // into the legacy Bilibili/Bangumi/Cinema search providers.
+    (void)direction;
+    if (root().searchType == SearchType::Rutube) return;
     if (busy() || root().tab != Tab::Search || root().searchView != SearchView::Results || root().query.empty())
         return;
-    const int cur = static_cast<int>(root().searchType);
-    const int next = (cur + 4 + (direction > 0 ? 1 : -1)) % 4;
-    if (next == cur) return;
-    root().searchType = static_cast<SearchType>(next);
+    root().searchType = SearchType::Rutube;
     search_.clear();
     searchWindow_.clear();
     ++searchGeneration_;
