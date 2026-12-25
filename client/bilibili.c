@@ -807,7 +807,9 @@ struct BiliRangeStream {
 typedef struct {
     BiliRangeStream *stream;
     unsigned generation, requested_start, response_start, response_end, total, received;
-    int content_range;
+    unsigned content_length;
+    long response_status;
+    int content_range, has_length;
     char range[64];
 } RangeTransfer;
 
@@ -839,6 +841,18 @@ static const char *range_header_value(const char *line, size_t length, const cha
 }
 
 static void range_parse_headers(const char *line, size_t length, RangeTransfer *transfer, RangeProbe *probe) {
+    if (length >= 5 && !memcmp(line, "HTTP/", 5)) {
+        const char *space = memchr(line, ' ', length);
+        if (space) {
+            long status = strtol(space + 1, NULL, 10);
+            if (transfer) {
+                transfer->response_status = status;
+                transfer->has_length = 0;
+                transfer->content_length = 0;
+                transfer->content_range = 0;
+            }
+        }
+    }
     size_t value_length = 0;
     const char *value = range_header_value(line, length, "content-range", &value_length);
     if (value) {
@@ -864,15 +878,21 @@ static void range_parse_headers(const char *line, size_t length, RangeTransfer *
         }
     }
     value = range_header_value(line, length, "content-length", &value_length);
-    if (value && probe) {
+    if (value) {
         char text[64];
         if (value_length >= sizeof(text)) value_length = sizeof(text) - 1;
         memcpy(text, value, value_length);
         text[value_length] = 0;
         unsigned long long bytes = 0;
-        if (sscanf(text, "%llu", &bytes) == 1) {
-            probe->content_length = bytes;
-            probe->has_length = 1;
+        if (sscanf(text, "%llu", &bytes) == 1 && bytes > 0 && bytes <= UINT_MAX) {
+            if (probe) {
+                probe->content_length = bytes;
+                probe->has_length = 1;
+            }
+            if (transfer) {
+                transfer->content_length = (unsigned)bytes;
+                transfer->has_length = 1;
+            }
         }
     }
 }
@@ -932,10 +952,14 @@ static size_t range_transfer_header(char *data, size_t size, size_t count, void 
     size_t length = size * count;
     RangeTransfer *transfer = opaque;
     range_parse_headers(data, length, transfer, NULL);
-    if (transfer->content_range && transfer->total > 0 && transfer->stream->size == 0) {
-        transfer->stream->size = (int64_t)transfer->total;
-        transfer->stream->expected = transfer->total;
-        sceKernelSignalSema(transfer->stream->sized, 1);
+    if (transfer->stream->size == 0 && transfer->requested_start == 0) {
+        unsigned total = transfer->content_range ? transfer->total :
+            (transfer->response_status == 200 && transfer->has_length ? transfer->content_length : 0);
+        if (total > 0) {
+            transfer->stream->size = (int64_t)total;
+            transfer->stream->expected = total;
+            sceKernelSignalSema(transfer->stream->sized, 1);
+        }
     }
     return length;
 }
