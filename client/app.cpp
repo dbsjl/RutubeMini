@@ -2174,14 +2174,33 @@ void App::commitJob(bool isPrefetch, bool promoted) {
     } else if (job_ == Job::SearchTopics) {
         root().searchTopics = std::move(stagedSearchTopics_);
         status_ = root().searchTopics.empty() ? "暂无热搜 · " BTN_SQUARE " 输入关键词" : "热搜已更新";
-    } else if (job_ == Job::Recommend) {
-        commitHomeFeed(recommend_, recommendWindow_, recommendPage_, recommendHasMore_, isPrefetch, promoted);
-        status_ = "推荐 · 第 " + std::to_string(jobPage_) + " 页 · " +
-                  (recommendHasMore_ ? BTN_DOWN " 到底继续加载" : "已加载完");
-    } else if (job_ == Job::Hots) {
-        commitHomeFeed(hots_, hotsWindow_, hotsPage_, hotsHasMore_, isPrefetch, promoted);
-        status_ = "热门 · 第 " + std::to_string(jobPage_) + " 页 · " +
-                  (hotsHasMore_ ? BTN_DOWN " 到底继续加载" : "已加载完");
+    } else if (job_ == Job::Recommend || job_ == Job::Hots) {
+        const int page = prefetch_ ? pfPage_ : jobPage_;
+        const RutubeFeed feed = job_ == Job::Hots ? RutubeFeed::Popular : RutubeFeed::Newest;
+        auto result = rutubeSearchService_.feed(feed, static_cast<unsigned>(page));
+        if (!result) {
+            jobTypedError_ = result.error;
+            jobResult_ = -1;
+            return;
+        }
+        stagedHasMore_ = result.value.hasMore;
+        for (const auto &video : result.value.videos) {
+            VideoCard card;
+            card.provider = VideoProvider::Rutube;
+            card.providerId = video.id;
+            card.title = cleanTitle(video.title);
+            card.author = video.author;
+            card.picture = video.thumbnail;
+            card.duration = video.durationSeconds;
+            card.views = video.views;
+            if (!card.providerId.empty()) stagedCards_.push_back(std::move(card));
+        }
+        if (stagedCards_.empty()) {
+            jobTypedError_ = {ErrorDomain::Api, ErrorKind::InvalidResponse, ErrorOperation::Search};
+            jobResult_ = -1;
+            return;
+        }
+        jobResult_ = transfer_cancel ? -1 : 0;
     } else if (job_ == Job::Search) {
         if (stagedSearchGeneration_ != searchGeneration_) {
             job_ = Job::None;
