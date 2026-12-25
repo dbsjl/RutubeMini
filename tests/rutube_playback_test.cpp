@@ -20,21 +20,24 @@ int main() {
         requested = url;
         assert(op == ErrorOperation::PreparePlayback);
         HttpResponse response;
-        response.body = R"({"video_balancer":{"mp4_720":"https://cdn.example/video.mp4?token=x","hls":"https://cdn.example/index.m3u8","unknown":"https://cdn.example/file"}})";
+        response.body = R"({"video_balancer":{"mp4_720":"https://cdn.example/video.mp4?token=x","mp4_480":"https://cdn.example/v/opaque?id=480","hls":"https://cdn.example/index.m3u8","hls_opaque":"https://cdn.example/live/stream?id=1","unknown":"https://cdn.example/file"}})";
         return response;
     });
     auto result = RutubePlaybackService(http).resolve("0123456789abcdef0123456789abcdef");
     assert(result);
     assert(requested.find("/api/play/options/0123456789abcdef0123456789abcdef/") != std::string::npos);
     assert(requested.find("mq=all") != std::string::npos);
-    assert(result.value.candidates.size() == 3);
+    assert(result.value.candidates.size() == 5);
     const auto findKind = [&](const std::string &formatId) {
         for (const auto &candidate : result.value.candidates)
             if (candidate.formatId == formatId) return candidate.kind;
         return RutubeMediaKind::Unknown;
     };
     assert(findKind("mp4_720") == RutubeMediaKind::ProgressiveMp4);
+    // Opaque CDN paths have no extension; use the balancer format key.
+    assert(findKind("mp4_480") == RutubeMediaKind::ProgressiveMp4);
     assert(findKind("hls") == RutubeMediaKind::Hls);
+    assert(findKind("hls_opaque") == RutubeMediaKind::Hls);
     assert(findKind("unknown") == RutubeMediaKind::Unknown);
 
     auto invalid = RutubePlaybackService(http).resolve("0123456789abcdef0123456789abcdeg");
