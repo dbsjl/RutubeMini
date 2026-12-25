@@ -84,5 +84,37 @@ int main() {
         "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=key.bin\nseg.ts\n#EXT-X-ENDLIST\n",
         playlist, &playlistError));
     assert(playlistError == "encrypted_hls_not_supported");
+
+    std::vector<std::string> playlistRequests;
+    HttpClient hlsHttp([&](const std::string &url, ErrorOperation op) {
+        assert(op == ErrorOperation::PreparePlayback);
+        playlistRequests.push_back(url);
+        HttpResponse response;
+        if (url == "https://cdn.example/master.m3u8") {
+            response.body =
+                "#EXTM3U\n"
+                "#EXT-X-STREAM-INF:BANDWIDTH=250000,RESOLUTION=426x240\n"
+                "low/index.m3u8\n"
+                "#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=854x480\n"
+                "high/index.m3u8\n";
+        } else if (url == "https://cdn.example/high/index.m3u8") {
+            response.body =
+                "#EXTM3U\n#EXT-X-TARGETDURATION:6\n"
+                "#EXTINF:5.0,\nseg0.ts\n"
+                "#EXTINF:5.0,\nseg1.ts\n#EXT-X-ENDLIST\n";
+        } else {
+            assert(false && "unexpected HLS playlist URL");
+        }
+        return response;
+    });
+    RutubeMediaCandidate hlsCandidate{"hls", "https://cdn.example/master.m3u8",
+                                      RutubeMediaKind::Hls};
+    auto hlsSegments = RutubePlaybackService(hlsHttp).resolveHls(hlsCandidate);
+    assert(hlsSegments && hlsSegments.value.size() == 2);
+    assert(playlistRequests.size() == 2);
+    assert(playlistRequests[1] == "https://cdn.example/high/index.m3u8");
+    assert(hlsSegments.value[0] == "https://cdn.example/high/seg0.ts");
+    assert(hlsSegments.value[1] == "https://cdn.example/high/seg1.ts");
+
     std::cout << "rutube playback metadata: PASS\n";
 }
