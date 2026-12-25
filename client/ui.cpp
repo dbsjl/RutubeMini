@@ -3490,7 +3490,7 @@ void drawCardGrid(const pspapp::App& app) {
     if (cards.empty()) {
         if (mat) drawMaterialCard(64, 96, 394, 88, 10, false);
         if (app.tab() == pspapp::Tab::Search) {
-            drawEmpty(app.query().empty() ? "搜索 Bilibili" : "没有找到相关视频",
+            drawEmpty(app.query().empty() ? "搜索 RuTube" : "没有找到相关视频",
                       app.query().empty() ? "按 " + std::string(app.preferences().confirmButton()) + " 打开系统键盘，支持中文输入"
                                           : "按 " + std::string(app.preferences().confirmButton()) + " 修改关键词");
             if (!app.searchHistory().empty()) {
