@@ -1702,7 +1702,7 @@ void drawHeader(const pspapp::App& app) {
         return;
     }
     drawText(left, mat ? 5 : 3, 0.9f, mat ? kMatOnAppBar : kText,
-             app.tab() == pspapp::Tab::Mine ? "我的" : app.tab() == pspapp::Tab::Search ? "搜索" : "首页", 290);
+             app.tab() == pspapp::Tab::Mine ? pspapp::text(pspapp::TextId::tile_mine, app.preferences().locale) : app.tab() == pspapp::Tab::Search ? pspapp::text(pspapp::TextId::tile_search, app.preferences().locale) : pspapp::text(pspapp::TextId::tile_recommend, app.preferences().locale), 290);
     if (!mat) fillRect(38, 26, 430, 1, kLine);
     if (app.tab() == pspapp::Tab::Search) {
         if (app.searchView() == pspapp::SearchView::Results) {
@@ -1742,7 +1742,7 @@ void drawHeader(const pspapp::App& app) {
         return;
     }
     if (app.tab() != pspapp::Tab::Mine) {
-        const char* labels[] = {"推荐", "热门", "搜索", "发现"};
+        const char* labels[] = {pspapp::text(pspapp::TextId::tile_recommend, app.preferences().locale), pspapp::text(pspapp::TextId::tile_hots, app.preferences().locale), pspapp::text(pspapp::TextId::tile_search, app.preferences().locale), pspapp::text(pspapp::TextId::tile_discover, app.preferences().locale)};
         if (mat) {
             const bool catFocus = app.focusArea() == pspapp::FocusArea::Categories;
             const bool dark = app.preferences().darkTheme;
