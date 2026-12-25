@@ -18,6 +18,8 @@ struct RutubeVideo {
     uint64_t views = 0;
 };
 
+enum class RutubeFeed { Popular, Newest };
+
 struct RutubeSearchRequest {
     std::string keyword;
     unsigned page = 1;
@@ -35,6 +37,7 @@ class RutubeSearchService {
   public:
     explicit RutubeSearchService(HttpClient &http = defaultHttpClient()) : http_(http) {}
     Result<RutubeSearchPage> search(const RutubeSearchRequest &request);
+    Result<RutubeSearchPage> feed(RutubeFeed feed, unsigned page);
 
   private:
     HttpClient &http_;
