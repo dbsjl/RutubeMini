@@ -1,4 +1,5 @@
 #include "../client/services/rutube_playback_service.hpp"
+#include "../client/services/rutube_hls.hpp"
 #include <cassert>
 #include <iostream>
 #include <utility>
@@ -58,5 +59,30 @@ int main() {
     });
     auto bad = RutubePlaybackService(malformed).resolve("0123456789abcdef0123456789abcdef");
     assert(!bad && bad.error.kind == ErrorKind::InvalidResponse);
+    RutubeHlsPlaylist playlist;
+    std::string playlistError;
+    const std::string master =
+        "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=800000,RESOLUTION=854x480\n"
+        "../video/480/index.m3u8?sig=x\n";
+    assert(parseRutubeHlsPlaylist("https://cdn.example/path/master.m3u8?token=a",
+                                  master, playlist, &playlistError));
+    assert(playlist.master && playlist.variants.size() == 1);
+    assert(playlist.variants[0].url ==
+           "https://cdn.example/video/480/index.m3u8?sig=x");
+    assert(playlist.variants[0].bandwidth == 800000);
+    assert(playlist.variants[0].width == 854 && playlist.variants[0].height == 480);
+
+    const std::string media =
+        "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:5.0,\nseg0.ts\n"
+        "#EXTINF:5.0,\n/sub/seg1.ts?token=z\n#EXT-X-ENDLIST\n";
+    assert(parseRutubeHlsPlaylist("https://cdn.example/hls/index.m3u8",
+                                  media, playlist, &playlistError));
+    assert(!playlist.master && playlist.endList && playlist.segments.size() == 2);
+    assert(playlist.segments[0] == "https://cdn.example/hls/seg0.ts");
+    assert(playlist.segments[1] == "https://cdn.example/sub/seg1.ts?token=z");
+    assert(!parseRutubeHlsPlaylist("https://cdn.example/a.m3u8",
+        "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=key.bin\nseg.ts\n#EXT-X-ENDLIST\n",
+        playlist, &playlistError));
+    assert(playlistError == "encrypted_hls_not_supported");
     std::cout << "rutube playback metadata: PASS\n";
 }
