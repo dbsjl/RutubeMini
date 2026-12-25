@@ -807,7 +807,7 @@ struct BiliRangeStream {
 typedef struct {
     BiliRangeStream *stream;
     unsigned generation, requested_start, response_start, response_end, total, received;
-    unsigned content_length;
+    unsigned content_length, prefix_skipped;
     long response_status;
     int content_range, has_length;
     char range[64];
@@ -901,12 +901,24 @@ static size_t range_write_data(char *data, size_t size, size_t count, void *opaq
     RangeTransfer *transfer = opaque;
     BiliRangeStream *stream = transfer->stream;
     if ((transfer->content_range && transfer->response_start != transfer->requested_start) ||
-        (!transfer->content_range && transfer->requested_start != 0))
+        (!transfer->content_range && transfer->requested_start != 0 &&
+         transfer->response_status != 200))
         return 0;
     size_t bytes = size * count;
     size_t written = 0;
     while (written < bytes) {
         if (transfer_cancel || network_interrupted(stream->power_generation)) return 0;
+        /* Some CDNs ignore Range and return the complete object with HTTP 200.
+         * For a seek, discard the prefix so the remaining body is placed at the
+         * requested absolute offset in our ring buffer. */
+        if (!transfer->content_range && transfer->response_status == 200 &&
+            transfer->requested_start > transfer->prefix_skipped) {
+            size_t skip = transfer->requested_start - transfer->prefix_skipped;
+            if (skip > bytes - written) skip = bytes - written;
+            transfer->prefix_skipped += (unsigned)skip;
+            written += skip;
+            if (written == bytes) break;
+        }
         sceKernelWaitSema(stream->lock, 1, NULL);
         if (transfer_cancel || stream->cancelled || stream->failed ||
             transfer->generation != stream->generation ||
