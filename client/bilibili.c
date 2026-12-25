@@ -1080,6 +1080,15 @@ static int range_download_thread(SceSize args, void *argp) {
             http_timing(curl, stream->label);
             long status = 0;
             curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &status);
+            WLOG_I(WLC_NET,
+                   "RUTUBE_DIAG http media=%s source=%d/%d offset=%u curl=%d http=%ld "
+                   "range=%d response_start=%u response_end=%u total=%u content_length=%u "
+                   "received=%u skipped=%u",
+                   stream->label, url_index + 1, stream->url_count,
+                   transfer.requested_start, (int)code, status,
+                   transfer.content_range, transfer.response_start, transfer.response_end,
+                   transfer.total, transfer.content_length, transfer.received,
+                   transfer.prefix_skipped);
             if (headers) curl_slist_free_all(headers);
 
             sceKernelWaitSema(stream->lock, 1, NULL);
@@ -1100,9 +1109,14 @@ static int range_download_thread(SceSize args, void *argp) {
                 (code != CURLE_WRITE_ERROR || !range_ok)) {
                 if (status > 0) stream->last_http_status = (int)status;
                 snprintf(stream->error, sizeof(stream->error),
-                         "range_download media=%s source=%d/%d curl=%d http=%ld offset=%u",
-                         stream->label, url_index + 1, stream->url_count, (int)code, status, start);
-                WLOG_E(WLC_NET, "%s%s", stream->error, progressed ? " (retrying from resume)" : "");
+                         "range_download media=%s source=%d/%d curl=%d http=%ld offset=%u received=%u",
+                         stream->label, url_index + 1, stream->url_count,
+                         (int)code, status, start, transfer.received);
+                WLOG_E(WLC_NET, "RUTUBE_DIAG failure=%s content_range=%d response_start=%u "
+                       "response_end=%u total=%u skipped=%u%s",
+                       stream->error, transfer.content_range, transfer.response_start,
+                       transfer.response_end, transfer.total, transfer.prefix_skipped,
+                       progressed ? " retrying_from_resume" : "");
             }
             const int cancelled = transfer_cancel || stream->cancelled;
             sceKernelSignalSema(stream->lock, 1);
@@ -1153,6 +1167,8 @@ static int range_read_at(void *opaque, int64_t offset, void *buffer, int bytes) 
         // A forward read must fit in the retained window. Otherwise the
         // producer fills the ring before reaching target and both sides wait.
         if (start < stream->base || target - stream->base > stream->capacity) {
+            WLOG_I(WLC_NET, "RUTUBE_DIAG seek media=%s from_available=%u base=%u to=%u bytes=%d capacity=%u",
+                   stream->label, stream->available, stream->base, start, bytes, stream->capacity);
             ++stream->generation;
             stream->restart_offset = start;
             stream->restart = 1;
