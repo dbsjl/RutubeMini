@@ -198,7 +198,7 @@ int prepareRutubePlayback(const std::string& videoId, BiliPlayback& playback,
         BiliMediaUrl media{};
         media.url = candidate->url.c_str();
         media.referer = "https://rutube.ru/";
-        network_error[0] = '\\0';
+        network_error[0] = '\0';
         lastResult = bili_prepare_single_range_playback(&media, &playback);
         if (lastResult == 0 && !transfer_cancel) return 0;
         if (lastResult == 0) bili_finish_playback(&playback);
