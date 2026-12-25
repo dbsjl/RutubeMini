@@ -38,6 +38,18 @@ int main() {
     assert(video.views == 321);
     assert(result.value.hasMore);
 
+
+    auto popular = service.feed(RutubeFeed::Popular, 2);
+    assert(popular);
+    assert(requested.find("/api/feeds/popular/?page=2") != std::string::npos);
+    assert(popular.value.request.keyword == "popular");
+    assert(popular.value.request.page == 2);
+    assert(popular.value.videos.size() == 1 && popular.value.videos[0].id == video.id);
+    auto newest = service.feed(RutubeFeed::Newest, 1);
+    assert(newest);
+    assert(requested.find("/api/feeds/new/?page=1") != std::string::npos);
+    assert(newest.value.videos.size() == 1);
+
     auto invalid = service.search({"", 1});
     assert(!invalid && invalid.error.kind == ErrorKind::InvalidResponse);
 
