@@ -2,7 +2,7 @@ name: Build PSP package
 
 on:
   push:
-    branches: [main, feature/rutube-provider]
+    branches: [main, feature/rutube-provider, feature/vk-video-provider]
     tags: ["v*"]
   pull_request:
     branches: [main]
