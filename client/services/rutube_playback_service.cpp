@@ -29,7 +29,7 @@ nlohmann::json parseBody(const HttpResponse &response) {
     }
 }
 
-RutubeMediaKind classify(const std::string &url) {
+RutubeMediaKind classify(const std::string &formatId, const std::string &url) {
     const auto query = url.find_first_of("?#");
     const std::string path = url.substr(0, query);
     auto endsWith = [&](const char *suffix) {
@@ -37,9 +37,15 @@ RutubeMediaKind classify(const std::string &url) {
         return path.size() >= value.size() &&
                path.compare(path.size() - value.size(), value.size(), value) == 0;
     };
-    if (endsWith(".m3u8")) return RutubeMediaKind::Hls;
-    if (endsWith(".f4m")) return RutubeMediaKind::F4m;
-    if (endsWith(".mp4")) return RutubeMediaKind::ProgressiveMp4;
+
+    // Some balancer URLs are opaque CDN paths without a file extension. In
+    // that case the format key is the only reliable container hint.
+    if (endsWith(".m3u8") || formatId.find("hls") != std::string::npos)
+        return RutubeMediaKind::Hls;
+    if (endsWith(".f4m") || formatId.find("f4m") != std::string::npos)
+        return RutubeMediaKind::F4m;
+    if (endsWith(".mp4") || formatId.find("mp4") != std::string::npos)
+        return RutubeMediaKind::ProgressiveMp4;
     return RutubeMediaKind::Unknown;
 }
 
@@ -77,7 +83,7 @@ Result<RutubePlaybackOptions> RutubePlaybackService::resolve(const std::string &
             if (!it.value().is_string()) continue;
             const std::string mediaUrl = it.value().get<std::string>();
             if (mediaUrl.rfind("https://", 0) != 0) continue;
-            options.candidates.push_back({it.key(), mediaUrl, classify(mediaUrl)});
+            options.candidates.push_back({it.key(), mediaUrl, classify(it.key(), mediaUrl)});
         }
         if (options.candidates.empty()) throw std::runtime_error("No supported media candidates");
         return {std::move(options), {}};
