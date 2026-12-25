@@ -2,7 +2,7 @@ name: Tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/rutube-provider]
   pull_request:
     branches: [main]
   workflow_dispatch:
