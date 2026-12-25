@@ -22,33 +22,48 @@ std::string resolveUrl(const std::string &base, const std::string &ref) {
     if (starts(ref, "https://") || starts(ref, "http://")) return ref;
     const auto scheme = base.find("://");
     if (scheme == std::string::npos) return {};
+    const std::string schemePrefix = base.substr(0, scheme + 3);
     const auto authorityEnd = base.find('/', scheme + 3);
-    const std::string origin = authorityEnd == std::string::npos
-        ? base : base.substr(0, authorityEnd);
+    const std::string authority = authorityEnd == std::string::npos
+        ? base.substr(scheme + 3) : base.substr(scheme + 3, authorityEnd - (scheme + 3));
+    if (authority.empty()) return {};
     if (starts(ref, "//")) return base.substr(0, scheme + 1) + ref;
-    if (!ref.empty() && ref[0] == '/') return origin + ref;
-    std::string path = base.substr(0, base.find_first_of("?#"));
-    const auto slash = path.find_last_of('/');
-    if (slash == std::string::npos || slash < scheme + 3) return {};
-    path.resize(slash + 1);
-    path += ref;
-    // Normalize dot segments without touching the query or fragment.
-    const auto suffixAt = path.find_first_of("?#");
-    std::string suffix = suffixAt == std::string::npos ? "" : path.substr(suffixAt);
-    if (suffixAt != std::string::npos) path.resize(suffixAt);
+
+    const auto suffixAt = ref.find_first_of("?#");
+    const std::string refPath = ref.substr(0, suffixAt);
+    const std::string suffix = suffixAt == std::string::npos ? "" : ref.substr(suffixAt);
+    std::string combined;
+    if (!ref.empty() && ref[0] == '/') {
+        combined = refPath;
+    } else if (refPath.empty()) {
+        const auto baseSuffix = base.find_first_of("?#");
+        return base.substr(0, baseSuffix) + suffix;
+    } else {
+        std::string basePath = authorityEnd == std::string::npos
+            ? "/" : base.substr(authorityEnd, base.find_first_of("?#") - authorityEnd);
+        const auto slash = basePath.find_last_of('/');
+        combined = (slash == std::string::npos ? "/" : basePath.substr(0, slash + 1)) + refPath;
+    }
+
     std::vector<std::string> parts;
     std::size_t pos = 0;
-    while (pos <= path.size()) {
-        const auto end = path.find('/', pos);
-        const auto part = path.substr(pos, end == std::string::npos ? end : end - pos);
-        if (part == "..") { if (parts.size() > 3) parts.pop_back(); }
-        else if (!part.empty() && part != ".") parts.push_back(part);
-        if (end == std::string::npos) break;
-        pos = end + 1;
+    while (pos <= combined.size()) {
+        const auto slash = combined.find('/', pos);
+        const auto part = combined.substr(pos, slash == std::string::npos ? slash : slash - pos);
+        if (part == "..") {
+            if (!parts.empty()) parts.pop_back();
+        } else if (!part.empty() && part != ".") {
+            parts.push_back(part);
+        }
+        if (slash == std::string::npos) break;
+        pos = slash + 1;
     }
-    std::string normalized;
-    for (const auto &part : parts) normalized += "/" + part;
-    return normalized + suffix;
+    std::string normalized = "/";
+    for (std::size_t i = 0; i < parts.size(); ++i) {
+        if (i) normalized += "/";
+        normalized += parts[i];
+    }
+    return schemePrefix + authority + normalized + suffix;
 }
 
 std::uint64_t attributeNumber(const std::string &line, const char *key) {
