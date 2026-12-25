@@ -1,0 +1,28 @@
+name: VK Video provider host test
+
+on:
+  push:
+    branches: [feature/vk-video-provider]
+    paths:
+      - "client/services/vk_video_service.*"
+      - "tests/vk_video_service_test.cpp"
+      - ".github/workflows/vk-video-host.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vk-video-provider:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile VK Video provider test
+        run: |
+          c++ -std=c++17 -Wall -Wextra -Werror \
+            -Ithird_party/nlohmann -Iclient \
+            tests/vk_video_service_test.cpp \
+            client/services/vk_video_service.cpp \
+            -o vk-video-service-test
+      - name: Run VK Video provider test
+        run: ./vk-video-service-test
