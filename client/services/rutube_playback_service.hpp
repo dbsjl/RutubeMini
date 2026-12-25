@@ -1,6 +1,7 @@
 #pragma once
 
 #include "network.hpp"
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -25,6 +26,7 @@ class RutubePlaybackService {
   public:
     explicit RutubePlaybackService(HttpClient &http = defaultHttpClient()) : http_(http) {}
     Result<RutubePlaybackOptions> resolve(const std::string &videoId);
+    Result<std::vector<std::string>> resolveHls(const RutubeMediaCandidate &candidate);
 
   private:
     HttpClient &http_;
