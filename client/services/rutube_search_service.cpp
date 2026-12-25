@@ -198,4 +198,51 @@ Result<RutubeSearchPage> RutubeSearchService::search(const RutubeSearchRequest &
     }
 }
 
+
+Result<RutubeSearchPage> RutubeSearchService::feed(RutubeFeed feed, unsigned pageNumber) {
+    if (pageNumber == 0 || pageNumber > 10000)
+        return Result<RutubeSearchPage>::failure(
+            {ErrorDomain::Api, ErrorKind::InvalidResponse, ErrorOperation::Search});
+
+    const char *name = feed == RutubeFeed::Popular ? "popular" : "new";
+    const std::string url = std::string("https://rutube.ru/api/feeds/") + name +
+                            "/?page=" + std::to_string(pageNumber);
+    auto response = http_.get(url, ErrorOperation::Search);
+    if (!response) return Result<RutubeSearchPage>::failure(response.error);
+
+    try {
+        const auto root = parseBody(response.value);
+        const auto *items = findResults(root);
+        if (!items) throw std::runtime_error("Unrecognized RuTube feed response");
+
+        RutubeSearchPage page;
+        page.request.keyword = name;
+        page.request.page = pageNumber;
+        page.videos.reserve(std::min<size_t>(items->size(), 20));
+        for (const auto &item : *items) {
+            if (!item.is_object()) continue;
+            RutubeVideo video;
+            video.id = stringField(item, {"id", "video_id", "uuid"});
+            video.title = stringField(item, {"title", "name"});
+            video.author = authorField(item);
+            video.thumbnail = stringField(item, {"thumbnail_url", "thumbnail", "picture", "cover"});
+            video.durationSeconds = durationField(item);
+            video.views = unsignedField(item, {"views", "hits", "view_count"});
+            if (!validVideoId(video.id) || video.title.empty()) continue;
+            if (video.thumbnail.rfind("//", 0) == 0)
+                video.thumbnail = "https:" + video.thumbnail;
+            page.videos.push_back(std::move(video));
+            if (page.videos.size() == 20) break;
+        }
+        page.hasMore = hasNextPage(root, pageNumber, page.videos.size());
+        return {std::move(page), {}};
+    } catch (const std::bad_alloc &) {
+        return Result<RutubeSearchPage>::failure(
+            {ErrorDomain::Api, ErrorKind::OutOfMemory, ErrorOperation::Search});
+    } catch (...) {
+        return Result<RutubeSearchPage>::failure(
+            {ErrorDomain::Api, ErrorKind::InvalidResponse, ErrorOperation::Search});
+    }
+}
+
 } // namespace pspapp
