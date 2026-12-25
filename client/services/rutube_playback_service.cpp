@@ -210,7 +210,8 @@ Result<std::vector<std::string>> RutubePlaybackService::resolveHls(
             }
         }
         if (!selected) return invalid();
-        fetchError = fetchPlaylist(selected->url, playlist);
+        const std::string selectedUrl = selected->url;
+        fetchError = fetchPlaylist(selectedUrl, playlist);
         if (fetchError) return Result<std::vector<std::string>>::failure(fetchError);
     }
 
