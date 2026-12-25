@@ -2,9 +2,15 @@
 
 #include <cstdio>
 #include <stdexcept>
-#include <nlohmann/json.hpp>
-#include <wili_log.h>
+#include <cctype>
 #include <algorithm>
+#include <nlohmann/json.hpp>
+#if defined(__PSP__)
+#include <wili_log.h>
+#else
+#define WLOG_I(...) ((void)0)
+#define WLOG_E(...) ((void)0)
+#endif
 
 namespace pspapp {
 namespace {
