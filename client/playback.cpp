@@ -165,7 +165,12 @@ int prepareRutubePlayback(const std::string& videoId, BiliPlayback& playback,
     // reachable from the PSP network or compatible with its range behavior.
     std::vector<const RutubeMediaCandidate*> candidates;
     for (const auto& candidate : resolved.value.candidates) {
-        if (candidate.kind == RutubeMediaKind::ProgressiveMp4)
+        // RuTube's current API can return its progressive MP4 under the
+        // extensionless "default" key. Other players treat non-HLS/non-F4M
+        // balancer entries as direct media URLs. Keep this narrowly scoped:
+        // the PSP demuxer still has to recognize the actual container.
+        if (candidate.kind == RutubeMediaKind::ProgressiveMp4 ||
+            (candidate.kind == RutubeMediaKind::Unknown && candidate.formatId == "default"))
             candidates.push_back(&candidate);
     }
     if (candidates.empty()) {
