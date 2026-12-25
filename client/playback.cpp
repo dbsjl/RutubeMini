@@ -160,32 +160,56 @@ int prepareRutubePlayback(const std::string& videoId, BiliPlayback& playback,
     }
 
     // PSP FFmpeg is built for MOV/MP4 + H.264/AAC. HLS/F4M and unknown
-    // variants are intentionally not passed to the native player.
-    const RutubeMediaCandidate* selected = nullptr;
+    // variants are intentionally not passed to the native player. Try every
+    // progressive candidate: the first balancer entry is not necessarily
+    // reachable from the PSP network or compatible with its range behavior.
+    std::vector<const RutubeMediaCandidate*> candidates;
     for (const auto& candidate : resolved.value.candidates) {
-        if (candidate.kind == RutubeMediaKind::ProgressiveMp4) {
-            selected = &candidate;
-            break;
-        }
+        if (candidate.kind == RutubeMediaKind::ProgressiveMp4)
+            candidates.push_back(&candidate);
     }
-    if (!selected) {
+    if (candidates.empty()) {
         error = "RuTube не предоставил совместимый MP4-поток";
         if (typedError) *typedError = {ErrorDomain::Playback, ErrorKind::Unknown,
             ErrorOperation::PreparePlayback, -1, 0, "rutube_progressive_mp4_unavailable"};
         return -1;
     }
 
-    BiliMediaUrl media{};
-    media.url = selected->url.c_str();
-    media.referer = "https://rutube.ru/";
-    const int result = bili_prepare_single_range_playback(&media, &playback);
-    if (result == 0 && !transfer_cancel) return 0;
-    if (result == 0) bili_finish_playback(&playback);
+    // Prefer a modest resolution on PSP, then try remaining formats as
+    // fallbacks. Format IDs commonly look like mp4_480 / mp4_720.
+    const auto height = [](const RutubeMediaCandidate* candidate) {
+        const std::string& id = candidate->formatId;
+        const size_t split = id.find_last_not_of("0123456789");
+        if (split == std::string::npos || split + 1 >= id.size()) return 0;
+        try { return std::stoi(id.substr(split + 1)); } catch (...) { return 0; }
+    };
+    std::stable_sort(candidates.begin(), candidates.end(),
+        [&](const RutubeMediaCandidate* a, const RutubeMediaCandidate* b) {
+            const int ah = height(a), bh = height(b);
+            const int ar = ah > 0 && ah <= 480 ? 1000 - ah : 2000 + ah;
+            const int br = bh > 0 && bh <= 480 ? 1000 - bh : 2000 + bh;
+            return ar < br;
+        });
+
+    int lastResult = -1;
+    std::string lastError;
+    for (const auto* candidate : candidates) {
+        if (transfer_cancel) { error = "Cancelled"; return -1; }
+        BiliMediaUrl media{};
+        media.url = candidate->url.c_str();
+        media.referer = "https://rutube.ru/";
+        network_error[0] = '\\0';
+        lastResult = bili_prepare_single_range_playback(&media, &playback);
+        if (lastResult == 0 && !transfer_cancel) return 0;
+        if (lastResult == 0) bili_finish_playback(&playback);
+        lastError = network_error[0] ? network_error : "MP4 candidate rejected";
+    }
+
     error = transfer_cancel ? "Cancelled" :
-        (network_error[0] ? network_error : "Не удалось открыть MP4-поток RuTube");
+        (lastError.empty() ? "Не удалось открыть MP4-поток RuTube" : lastError);
     if (typedError) *typedError = {ErrorDomain::Playback, ErrorKind::Unknown,
-        ErrorOperation::PreparePlayback, result, 0,
-        network_error[0] ? network_error : "rutube_mp4_transport_failed"};
+        ErrorOperation::PreparePlayback, lastResult, 0,
+        lastError.empty() ? "rutube_mp4_transport_failed" : lastError};
     return -1;
 }
 
