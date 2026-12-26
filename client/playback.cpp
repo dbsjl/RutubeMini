@@ -173,13 +173,6 @@ int prepareRutubePlayback(const std::string& videoId, BiliPlayback& playback,
             (candidate.kind == RutubeMediaKind::Unknown && candidate.formatId == "default"))
             candidates.push_back(&candidate);
     }
-    if (candidates.empty()) {
-        error = "RuTube не предоставил совместимый MP4-поток";
-        if (typedError) *typedError = {ErrorDomain::Playback, ErrorKind::Unknown,
-            ErrorOperation::PreparePlayback, -1, 0, "rutube_progressive_mp4_unavailable"};
-        return -1;
-    }
-
     // Prefer a modest resolution on PSP, then try remaining formats as
     // fallbacks. Format IDs commonly look like mp4_480 / mp4_720.
     const auto height = [](const RutubeMediaCandidate* candidate) {
@@ -226,8 +219,11 @@ int prepareRutubePlayback(const std::string& videoId, BiliPlayback& playback,
         lastError = network_error[0] ? network_error : "HLS source initialization failed";
     }
 
+    if (candidates.empty() && lastError.empty()) {
+        lastError = "RuTube не предоставил совместимый MP4-поток или HLS-плейлист";
+    }
     error = transfer_cancel ? "Cancelled" :
-        (lastError.empty() ? "Не удалось открыть MP4-поток RuTube" : lastError);
+        (lastError.empty() ? "Не удалось открыть поток RuTube" : lastError);
     if (typedError) *typedError = {ErrorDomain::Playback, ErrorKind::Unknown,
         ErrorOperation::PreparePlayback, lastResult, 0,
         lastError.empty() ? "rutube_mp4_transport_failed" : lastError};
