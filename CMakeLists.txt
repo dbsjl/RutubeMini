@@ -260,6 +260,7 @@ add_library(wili_client_objects OBJECT
     client/button_icons.cpp
     client/pinyin_ime.cpp
     client/title_font.cpp
+    client/hls_source.c
     client/bilibili.c
     client/live_stream.c
     client/json.c
