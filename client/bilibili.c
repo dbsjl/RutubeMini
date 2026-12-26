@@ -2,6 +2,7 @@
 #include "services/playback_request_policy.h"
 #include "services/http_range_protocol.h"
 #include "bilibili.h"
+#include "hls_source.h"
 #include "json.h"
 #include "json_drop.h"
 #include <wili_log.h>
@@ -793,17 +794,6 @@ void bili_set_video_range_cache(unsigned bytes) {
 #define BILI_RANGE_BACK_BYTES (64u * 1024u)
 #endif
 #define BILI_RANGE_THREAD_STACK (128u * 1024u)
-
-struct BiliHlsStream {
-    char **segments;
-    int count, index, failed;
-    FILE *file;
-    char path[128];
-    char referer[256];
-    int64_t offset;
-    volatile int cancelled;
-    PspVideoSource source;
-};
 
 struct BiliRangeStream {
     char label[12];
@@ -1841,62 +1831,9 @@ int bili_prepare_range_playback(const BiliVideo *v, const BiliMediaUrl *video_ur
     return 0;
 }
 
-static int hls_read_at(void *opaque, int64_t offset, void *buffer, int bytes) {
-    BiliHlsStream *stream = opaque;
-    if (!stream || !buffer || bytes < 0 || offset != stream->offset ||
-        stream->cancelled || stream->failed || transfer_cancel) return -1;
-    int copied = 0;
-    while (copied < bytes && stream->index < stream->count) {
-        if (!stream->file) {
-            if (stream->cancelled || transfer_cancel) return copied ? copied : -1;
-            remove(stream->path);
-            if (bili_http_download_referer(stream->segments[stream->index], stream->path,
-                                           16u * 1024u * 1024u, stream->referer,
-                                           &stream->cancelled) < 0) {
-                remove(stream->path);
-                stream->failed = 1;
-                return copied ? copied : -1;
-            }
-            stream->file = fopen(stream->path, "rb");
-            if (!stream->file) {
-                snprintf(network_error, sizeof(network_error), "Cannot open downloaded HLS segment");
-                remove(stream->path);
-                stream->failed = 1;
-                return copied ? copied : -1;
-            }
-        }
-        size_t n = fread((unsigned char *)buffer + copied, 1, (size_t)(bytes - copied), stream->file);
-        if (n) {
-            copied += (int)n;
-            stream->offset += (int64_t)n;
-            continue;
-        }
-        if (ferror(stream->file)) {
-            snprintf(network_error, sizeof(network_error), "Cannot read downloaded HLS segment");
-            stream->failed = 1;
-            return copied ? copied : -1;
-        }
-        fclose(stream->file);
-        stream->file = NULL;
-        remove(stream->path);
-        ++stream->index;
-    }
-    return copied;
-}
-
-static void hls_cancel(void *opaque) {
-    BiliHlsStream *stream = opaque;
-    if (stream) stream->cancelled = 1;
-}
-
-static void hls_destroy(BiliHlsStream *stream) {
-    if (!stream) return;
-    stream->cancelled = 1;
-    if (stream->file) fclose(stream->file);
-    remove(stream->path);
-    for (int i = 0; i < stream->count; ++i) free(stream->segments[i]);
-    free(stream->segments);
-    free(stream);
+static int hls_download_adapter(const char *url, const char *path, size_t max_bytes,
+                                 const char *referer, volatile int *cancelled) {
+    return bili_http_download_referer(url, path, max_bytes, referer, cancelled);
 }
 
 int bili_prepare_hls_playback(const char *const *segments, int count,
@@ -1907,24 +1844,12 @@ int bili_prepare_hls_playback(const char *const *segments, int count,
     if (network_connect() < 0) return -1;
     network_phase = NET_VIDEO_SOURCE;
     sceIoMkdir("cache", 0777);
-    BiliHlsStream *stream = calloc(1, sizeof(*stream));
-    if (!stream) return -1;
-    stream->segments = calloc((size_t)count, sizeof(*stream->segments));
-    if (!stream->segments) { free(stream); return -1; }
-    stream->count = count;
-    snprintf(stream->path, sizeof(stream->path), "cache/rutube_hls.ts");
-    snprintf(stream->referer, sizeof(stream->referer), "%s", referer);
-    for (int i = 0; i < count; ++i) {
-        if (!segments[i] || strncmp(segments[i], "https://", 8) != 0 ||
-            strlen(segments[i]) >= 4096) {
-            hls_destroy(stream);
-            return -1;
-        }
-        stream->segments[i] = malloc(strlen(segments[i]) + 1);
-        if (!stream->segments[i]) { hls_destroy(stream); return -1; }
-        strcpy(stream->segments[i], segments[i]);
+    HlsSource *stream = hls_source_create(segments, count, referer,
+                                         "cache/rutube_hls.ts", hls_download_adapter);
+    if (!stream) {
+        snprintf(network_error, sizeof(network_error), "Cannot initialize HLS source");
+        return -1;
     }
-    stream->source = (PspVideoSource){stream, -1, hls_read_at, hls_cancel, NULL, NULL};
     out->streaming = 1;
     out->hls = stream;
     snprintf(out->path, sizeof(out->path), "rutube-hls");
@@ -1985,7 +1910,7 @@ int bili_prepare_audio_playback(const BiliMediaUrl *audio_url, BiliPlayback *out
 const PspVideoSource *bili_playback_source(const BiliPlayback *playback) {
     if (!playback || !playback->streaming) return NULL;
     if (playback->live) return bili_live_source(playback->live,0);
-    if (playback->hls) return &playback->hls->source;
+    if (playback->hls) return hls_source_video(playback->hls);
     if (playback->video) return &playback->video->source;
     return playback->stream ? &playback->stream->source : NULL;
 }
@@ -2010,7 +1935,7 @@ int bili_playback_http_status(const BiliPlayback *playback) {
 int bili_finish_playback(BiliPlayback *playback) {
     if(!playback) return 0;
     if(playback->live){int result=bili_live_finish(playback->live);playback->live=NULL;playback->streaming=0;return result;}
-    if(playback->hls){hls_destroy(playback->hls);playback->hls=NULL;playback->streaming=0;return 0;}
+    if(playback->hls){hls_source_destroy(playback->hls);playback->hls=NULL;playback->streaming=0;return 0;}
     if(playback->video || playback->audio) {
         int failed = 0;
         range_finish(playback->video, &failed);
