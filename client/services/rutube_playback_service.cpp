@@ -55,7 +55,8 @@ RutubeMediaKind classify(const std::string &formatId, const std::string &url) {
 
     // Some balancer URLs are opaque CDN paths without a file extension. In
     // that case the format key is the only reliable container hint.
-    if (endsWith(".m3u8") || normalizedFormat.find("hls") != std::string::npos)
+    if (endsWith(".m3u8") || normalizedFormat.find("hls") != std::string::npos ||
+        normalizedFormat.find("m3u8") != std::string::npos)
         return RutubeMediaKind::Hls;
     if (endsWith(".f4m") || normalizedFormat.find("f4m") != std::string::npos)
         return RutubeMediaKind::F4m;
