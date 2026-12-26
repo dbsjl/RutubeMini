@@ -5,6 +5,7 @@
 extern "C" {
 #endif
 #include "psp_video.h"
+#include "hls_source.h"
 #define HOME_COUNT 6
 #define BILI_STREAM_SEGMENTS 8
 #define BILI_MEDIA_URLS 4
@@ -28,7 +29,7 @@ typedef struct {
 typedef struct BiliStreamCache BiliStreamCache;
 typedef struct BiliRangeStream BiliRangeStream;
 typedef struct BiliLiveStream BiliLiveStream;
-typedef struct BiliHlsStream BiliHlsStream;
+typedef HlsSource BiliHlsStream;
 typedef struct {
     const char *url;
     const char *backups[BILI_MEDIA_URLS - 1];
