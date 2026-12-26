@@ -14,6 +14,9 @@ python3 tools/test-http-transport.py
 ${CC:-cc} -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
     tests/http_range_protocol_test.c -o "$out/http-range-protocol-test"
 "$out/http-range-protocol-test"
+${CC:-cc} -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
+    -Idecoder/include -Iclient tests/hls_source_test.c client/hls_source.c -o "$out/hls-source-test"
+"$out/hls-source-test"
 ${CXX:-c++} -std=c++17 -Wall -Wextra -Werror -Ithird_party/nlohmann \
     tests/danmaku_test.cpp client/services/danmaku.cpp -o "$out/danmaku-test"
 "$out/danmaku-test"
